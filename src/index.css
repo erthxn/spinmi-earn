@@ -1,0 +1,394 @@
+/* SpinMi Earn Mini App — mint, teal, cream, ink */
+:root {
+  --mint: #a1d0cb;
+  --teal: #4a9a92;
+  --teal-dark: #2f736c;
+  --cream: #fff2e4;
+  --ink: #10302d;
+  --white: #ffffff;
+  --danger: #9b2c2c;
+  --danger-bg: #fdecea;
+  --ok: #1d6a4f;
+  --shadow: 0 16px 40px rgba(16, 48, 45, 0.12);
+  --radius: 22px;
+  --font-display: 'Archivo Black', 'Arial Black', sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --tg-safe-top: var(--tg-content-safe-area-inset-top, var(--telegram-safe-area-inset-top, env(safe-area-inset-top, 0px)));
+  --tg-safe-bottom: var(--tg-content-safe-area-inset-bottom, var(--telegram-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  color: var(--ink);
+  background: var(--mint);
+  font-family: var(--font-body);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  background: var(--mint);
+  color: var(--ink);
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--teal-dark);
+  font-weight: 600;
+}
+
+.app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(16px + var(--tg-safe-top)) 20px calc(24px + var(--tg-safe-bottom) + 96px);
+  display: flex;
+  flex-direction: column;
+  max-width: 430px;
+  margin: 0 auto;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.brand-logo {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  background: var(--mint);
+}
+
+.brand h1,
+.display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  margin: 0;
+  font-size: 1.85rem;
+  line-height: 1.05;
+  color: var(--ink);
+}
+
+.eyebrow {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  margin: 0;
+}
+
+.lede {
+  margin: 8px 0 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+  opacity: 0.92;
+}
+
+.card {
+  background: rgba(255, 242, 228, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: var(--radius);
+  padding: 16px 16px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.card + .card,
+.stack > * + * {
+  margin-top: 10px;
+}
+
+.card h2 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  margin: 0 0 10px;
+  letter-spacing: -0.02em;
+}
+
+.card p,
+.card li {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.card ul {
+  margin: 8px 0 0;
+  padding-left: 1.1rem;
+}
+
+.muted {
+  opacity: 0.8;
+  font-size: 0.92rem;
+}
+
+.steps {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  margin: 0 0 12px;
+}
+
+.steps span {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(16, 48, 45, 0.18);
+}
+
+.steps span.active {
+  width: 22px;
+  background: var(--teal);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.field label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.field input {
+  border: 1.5px solid rgba(16, 48, 45, 0.12);
+  background: var(--white);
+  border-radius: 14px;
+  padding: 14px 14px;
+  font-size: 1rem;
+  outline: none;
+  width: 100%;
+}
+
+.field input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 4px rgba(74, 154, 146, 0.2);
+}
+
+.error,
+.banner {
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+
+.error {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.banner.ok {
+  background: rgba(29, 106, 79, 0.12);
+  color: var(--ok);
+}
+
+.terms-scroll {
+  height: 46vh;
+  min-height: 260px;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--white);
+  border-radius: 16px;
+  padding: 16px 16px 24px;
+  border: 1.5px solid rgba(16, 48, 45, 0.08);
+  margin-bottom: 14px;
+}
+
+.terms-scroll h1,
+.terms-scroll h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  margin: 1.1em 0 0.4em;
+}
+
+.terms-scroll h1 {
+  font-size: 1.15rem;
+  margin-top: 0;
+}
+
+.terms-scroll h2 {
+  font-size: 1rem;
+}
+
+.terms-scroll p,
+.terms-scroll li {
+  font-size: 0.92rem;
+  line-height: 1.55;
+  margin: 0 0 0.7em;
+}
+
+.terms-scroll blockquote {
+  margin: 0 0 1em;
+  padding: 10px 12px;
+  background: var(--cream);
+  border-radius: 12px;
+  font-style: italic;
+}
+
+.terms-scroll ul {
+  padding-left: 1.15rem;
+}
+
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.check input {
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--teal);
+  flex: none;
+}
+
+.status-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.status-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(16, 48, 45, 0.08);
+  font-size: 0.95rem;
+}
+
+.status-list span {
+  opacity: 0.7;
+}
+
+.status-list strong {
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.coming-soon {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--white);
+  text-align: center;
+}
+
+.coming-soon strong {
+  font-family: var(--font-display);
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 400;
+}
+
+.fallback {
+  text-align: center;
+  padding-top: 48px;
+}
+
+.local-btn {
+  appearance: none;
+  border: 0;
+  background: var(--teal);
+  color: var(--white);
+  border-radius: 16px;
+  padding: 16px 18px;
+  width: 100%;
+  font-weight: 700;
+  font-size: 1rem;
+  margin-top: 8px;
+}
+
+.local-btn:disabled {
+  opacity: 0.45;
+}
+
+.local-btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid rgba(16, 48, 45, 0.18);
+}
+
+.hint {
+  text-align: center;
+  font-size: 0.85rem;
+  margin: 8px 0 0;
+  opacity: 0.7;
+}
+
+/* Visible stand-ins for Telegram Main/Back buttons when mocking in a browser */
+#mock-telegram-chrome {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  justify-content: stretch;
+  padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, rgba(161, 208, 203, 0.92) 28%, var(--mint));
+  z-index: 20;
+}
+
+#mock-telegram-chrome button[data-back] {
+  flex: 0 0 auto;
+  background: transparent;
+  border: 1.5px solid rgba(16, 48, 45, 0.2);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-weight: 600;
+}
+
+#mock-telegram-chrome button[data-main] {
+  flex: 1;
+  background: var(--teal);
+  color: var(--white);
+  border: 0;
+  border-radius: 16px;
+  padding: 16px;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+#mock-telegram-chrome button[data-main]:disabled {
+  opacity: 0.45;
+}
