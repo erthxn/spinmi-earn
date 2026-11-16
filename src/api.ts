@@ -22,6 +22,8 @@ export type Registration = {
   acceptedAt: string;
   acknowledgedAt: string;
   decidedAt?: string | null;
+  tonInput: string;
+  tonAddress: string;
 };
 
 export type MeResponse = {
@@ -67,6 +69,8 @@ function mockRegistration(user: PublicUser): Registration {
     status: mockStatus(),
     acceptedAt: '2026-11-16T14:20:00.000Z',
     acknowledgedAt: '2026-11-16T14:20:00.000Z',
+    tonInput: 'foundation.ton',
+    tonAddress: '0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8',
   };
 }
 
@@ -88,7 +92,11 @@ export async function fetchMe(): Promise<MeResponse> {
   return (await response.json()) as MeResponse;
 }
 
-export async function submitRegistration(input: { fullName: string; acknowledged: boolean }): Promise<MeResponse> {
+export async function submitRegistration(input: {
+  fullName: string;
+  acknowledged: boolean;
+  tonInput: string;
+}): Promise<MeResponse> {
   if (isMockMode()) {
     const user = mockUser();
     if (!user.isPremium) {
@@ -122,6 +130,8 @@ export async function submitRegistration(input: { fullName: string; acknowledged
         status: 'pending',
         acceptedAt: now,
         acknowledgedAt: now,
+        tonInput: input.tonInput,
+        tonAddress: input.tonInput,
       },
     };
   }
@@ -132,3 +142,20 @@ export async function submitRegistration(input: { fullName: string; acknowledged
   });
   return (await response.json()) as MeResponse;
 }
+
+export async function updateWallet(tonInput: string): Promise<MeResponse & { unchanged?: boolean }> {
+  if (isMockMode()) {
+    const user = mockUser();
+    const registration = mockRegistration(user);
+    registration.tonInput = tonInput.trim();
+    registration.tonAddress = tonInput.trim();
+    return { ok: true, user, registered: true, registration };
+  }
+  const response = await fetch('/api/wallet', {
+    method: 'POST',
+    headers: headers(),
+    body: JSON.stringify({ tonInput }),
+  });
+  return (await response.json()) as MeResponse & { unchanged?: boolean };
+}
+

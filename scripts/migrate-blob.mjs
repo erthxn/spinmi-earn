@@ -40,7 +40,7 @@ for (const blob of listed) {
   const telegramId = record.telegramId;
   const rows = await sql`
     INSERT INTO registrations (
-      telegram_id, full_name, username, is_premium, status, acknowledged_at, created_at, decided_at, decided_by
+      telegram_id, full_name, username, is_premium, status, acknowledged_at, created_at, decided_at, decided_by, ton_input, ton_address
     ) VALUES (
       ${telegramId},
       ${record.fullName},
@@ -50,7 +50,9 @@ for (const blob of listed) {
       ${record.acknowledgedAt ?? record.acceptedAt},
       ${record.createdAt ?? record.acceptedAt},
       ${record.decidedAt ?? null},
-      ${record.decidedBy ?? null}
+      ${record.decidedBy ?? null},
+      ${record.tonInput ?? ''},
+      ${record.tonAddress ?? ''}
     )
     ON CONFLICT (telegram_id) DO NOTHING
     RETURNING telegram_id

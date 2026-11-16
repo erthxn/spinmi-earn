@@ -13,13 +13,27 @@ function table(headers: string[], rows: Array<Array<unknown>>): string {
 
 export function registrationsCsv(rows: Registration[]): string {
   return table(
-    ['telegram_id', 'full_name', 'username', 'is_premium', 'status', 'acknowledged_at', 'created_at', 'decided_at', 'decided_by'],
+    [
+      'telegram_id',
+      'full_name',
+      'username',
+      'is_premium',
+      'status',
+      'ton_input',
+      'ton_address',
+      'acknowledged_at',
+      'created_at',
+      'decided_at',
+      'decided_by',
+    ],
     rows.map((row) => [
       row.telegramId,
       row.fullName,
       row.username,
       row.isPremium ? 'yes' : 'no',
       row.status,
+      row.tonInput ?? '',
+      row.tonAddress ?? '',
       row.acknowledgedAt,
       row.createdAt ?? row.acceptedAt,
       row.decidedAt ?? '',
@@ -28,20 +42,39 @@ export function registrationsCsv(rows: Registration[]): string {
   );
 }
 
-export function payoutsCsv(rows: Payout[]): string {
+export function payoutsCsv(rows: Payout[], registrations: Registration[] = []): string {
+  const wallets = new Map(registrations.map((row) => [row.telegramId, row]));
   return table(
-    ['ref', 'id', 'telegram_id', 'amount', 'currency', 'status', 'note', 'created_at', 'decided_at', 'decided_by'],
-    rows.map((row) => [
-      row.ref,
-      row.id,
-      row.telegramId,
-      row.amount,
-      row.currency,
-      row.status,
-      row.note ?? '',
-      row.createdAt,
-      row.decidedAt ?? '',
-      row.decidedBy ?? '',
-    ]),
+    [
+      'ref',
+      'id',
+      'telegram_id',
+      'amount',
+      'currency',
+      'status',
+      'note',
+      'ton_input',
+      'ton_address',
+      'created_at',
+      'decided_at',
+      'decided_by',
+    ],
+    rows.map((row) => {
+      const member = wallets.get(row.telegramId);
+      return [
+        row.ref,
+        row.id,
+        row.telegramId,
+        row.amount,
+        row.currency,
+        row.status,
+        row.note ?? '',
+        member?.tonInput ?? '',
+        member?.tonAddress ?? '',
+        row.createdAt,
+        row.decidedAt ?? '',
+        row.decidedBy ?? '',
+      ];
+    }),
   );
 }

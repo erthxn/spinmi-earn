@@ -13,11 +13,12 @@ type Form = {
   fullName: string;
   username: string;
   telegramId: string;
+  tonInput: string;
 };
 
 export default function App() {
   const [screen, setScreen] = useState<Screen>('loading');
-  const [form, setForm] = useState<Form>({ fullName: '', username: '', telegramId: '' });
+  const [form, setForm] = useState<Form>({ fullName: '', username: '', telegramId: '', tonInput: '' });
   const [registration, setRegistration] = useState<Registration | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [error, setError] = useState('');
@@ -54,6 +55,7 @@ export default function App() {
       fullName: [user?.first_name, user?.last_name].filter(Boolean).join(' '),
       username: user?.username ? `@${user.username}` : '',
       telegramId: user?.id ? String(user.id) : '',
+      tonInput: '',
     };
     setForm(prefills);
 
@@ -114,6 +116,7 @@ export default function App() {
       const result = await submitRegistration({
         fullName: form.fullName,
         acknowledged,
+        tonInput: form.tonInput,
       });
       if (!result.ok || !result.registration) {
         hapticNotify('error');
@@ -122,7 +125,7 @@ export default function App() {
           setPremiumBlocked(true);
           setPremiumMessage(result.message || '');
           setScreen('welcome');
-        } else if (result.reason === 'INVALID_NAME') {
+        } else if (result.reason === 'INVALID_NAME' || result.reason === 'INVALID_TON' || result.reason === 'TON_UNRESOLVED') {
           setScreen('signup');
         } else if (result.reason === 'ACK_REQUIRED') {
           setScreen('whatyoulldo');
@@ -176,7 +179,12 @@ export default function App() {
           onAccept={() => void onSubmit()}
         />
       )}
-      {screen === 'status' && registration && <Status registration={registration} />}
+      {screen === 'status' && registration && (
+        <Status
+          registration={registration}
+          onWalletUpdated={setRegistration}
+        />
+      )}
     </main>
   );
 }

@@ -8,10 +8,12 @@ import {
 } from './registration.js';
 import type { RegistrationStore } from './store.js';
 import type { NotifyResult } from './notify.js';
+import { resolveTonInput, type TonFetcher } from './tonResolve.js';
 
 export type RegisterBody = {
   fullName?: string;
   acknowledged?: boolean;
+  tonInput?: string;
 };
 
 export type AdminNotifier = (record: Registration) => Promise<NotifyResult>;
@@ -45,6 +47,7 @@ export async function submitRegistration(
   store: RegistrationStore,
   now: Date = new Date(),
   notifyAdmin?: AdminNotifier,
+  fetcher?: TonFetcher,
 ) {
   const validated = validateInitData(initData, botToken, Math.floor(now.getTime() / 1000));
   if (!validated.ok) {
@@ -59,6 +62,22 @@ export async function submitRegistration(
     fullName,
     acknowledged: body.acknowledged === true,
   });
+
+  const resolved = decision.allowed
+    ? await resolveTonInput(body.tonInput ?? '', fetcher)
+    : null;
+  if (decision.allowed && resolved && !resolved.ok) {
+    return {
+      http: 400 as const,
+      body: {
+        ok: false,
+        reason: resolved.reason,
+        message: resolved.message,
+        user: publicUser(validated.user),
+        registration: existing ?? null,
+      },
+    };
+  }
 
   if (!decision.allowed) {
     const http =
@@ -89,6 +108,8 @@ export async function submitRegistration(
     acceptedAt: now.toISOString(),
     acknowledgedAt: now.toISOString(),
     decidedAt: null,
+    tonInput: resolved && resolved.ok ? resolved.input : '',
+    tonAddress: resolved && resolved.ok ? resolved.address : '',
   };
 
   const saved = await store.create(record);

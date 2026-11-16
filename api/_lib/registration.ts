@@ -35,6 +35,8 @@ export type Registration = {
   decidedAt?: string | null;
   decidedBy?: number | null;
   createdAt?: string;
+  tonInput: string;
+  tonAddress: string;
 };
 
 export function normalizeName(text: string | null | undefined): string | null {
@@ -57,6 +59,8 @@ export function normalizeRegistration(record: Registration): Registration {
     decidedAt: record.decidedAt ?? null,
     decidedBy: record.decidedBy ?? null,
     createdAt: record.createdAt ?? record.acceptedAt,
+    tonInput: record.tonInput ?? '',
+    tonAddress: record.tonAddress ?? '',
   };
 }
 

@@ -18,7 +18,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     send(res, auth.http, auth.body);
     return;
   }
-  const payout = await findPayout(await getStore(), {
+  const store = await getStore();
+  const payout = await findPayout(store, {
     payoutId: auth.body.payoutId as number | string | undefined,
     ref: typeof auth.body.ref === 'string' ? auth.body.ref : typeof auth.body.payoutId === 'string' ? auth.body.payoutId : undefined,
   });
@@ -26,5 +27,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     send(res, 404, { ok: false, reason: 'NOT_FOUND', message: 'No payout was found for that reference.' });
     return;
   }
-  send(res, 200, { ok: true, payout });
+  const registration = await store.get(payout.telegramId);
+  send(res, 200, { ok: true, payout, registration });
 }

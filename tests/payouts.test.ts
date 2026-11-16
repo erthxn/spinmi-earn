@@ -33,6 +33,8 @@ describe('payout flow and stats', () => {
       status: 'approved',
       acceptedAt: '2026-11-16T14:20:00.000Z',
       acknowledgedAt: '2026-11-16T14:20:00.000Z',
+      tonInput: 'foundation.ton',
+      tonAddress: '0:abababababababababababababababababababababababababababababababab',
     });
     return store;
   }
@@ -73,13 +75,19 @@ describe('payout flow and stats', () => {
     expect(stats.payouts.paid).toMatchObject({ count: 1, amount: '25.00' });
     expect(stats.payouts.declined).toMatchObject({ count: 1, amount: '10.00' });
     expect(stats.payouts.pending).toMatchObject({ count: 0, amount: '0.00' });
-    const csv = payoutsCsv(await store.listPayouts());
+    const membersList = await store.listRegistrations();
+    const csv = payoutsCsv(await store.listPayouts(), membersList);
     expect(csv).toContain('ref,id,telegram_id,amount,currency,status');
+    expect(csv).toContain('ton_input,ton_address');
     expect(csv).toContain('SME-00001');
     expect(csv).toContain('SME-00002');
-    const members = registrationsCsv(await store.listRegistrations());
+    expect(csv).toContain('foundation.ton');
+    expect(csv).toContain('0:abababababababababababababababababababababababababababababababab');
+    const members = registrationsCsv(membersList);
     expect(members).toContain('424242424');
     expect(members).toContain('Ada Lovelace');
+    expect(members).toContain('ton_input,ton_address');
+    expect(members).toContain('foundation.ton');
   });
 
   it('rejects payouts from anyone but the admin', async () => {

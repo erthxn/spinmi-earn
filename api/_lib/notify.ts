@@ -7,6 +7,17 @@ function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+export function formatTonLines(record: { tonInput?: string | null; tonAddress?: string | null }): string[] {
+  const address = (record.tonAddress || '').trim();
+  const typed = (record.tonInput || '').trim();
+  if (!address && !typed) return ['Gram wallet: —'];
+  const lines = [`Gram wallet: <code>${escapeHtml(address || '—')}</code>`];
+  if (typed && typed !== address) {
+    lines.push(`Entered as: ${escapeHtml(typed)}`);
+  }
+  return lines;
+}
+
 export function formatAdminSignupMessage(record: Registration): string {
   const time = new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'medium',
@@ -25,6 +36,7 @@ export function formatAdminSignupMessage(record: Registration): string {
     `Username: ${escapeHtml(username)}`,
     `Telegram ID: <code>${record.telegramId}</code>`,
     `Premium: ${record.isPremium ? 'Yes' : 'No'}`,
+    ...formatTonLines(record),
     `Time: ${escapeHtml(time)} WAT`,
   ].join('\n');
 }

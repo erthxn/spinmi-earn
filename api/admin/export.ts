@@ -23,7 +23,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const store = await getStore();
   const filename = kind === 'payouts' ? 'spinmi-earn-payouts.csv' : 'spinmi-earn-registrations.csv';
-  const csv = kind === 'payouts' ? payoutsCsv(await store.listPayouts()) : registrationsCsv(await store.listRegistrations());
+  const members = await store.listRegistrations();
+  const csv = kind === 'payouts' ? payoutsCsv(await store.listPayouts(), members) : registrationsCsv(members);
   await store.logAdminAction({ adminId: auth.adminId, action, payload: { filename, bytes: csv.length } });
   send(res, 200, { ok: true, kind, filename, csv });
 }

@@ -15,7 +15,7 @@ Payouts get a public reference from a Postgres sequence, formatted as `SME-00001
 3. What you'll do — the earn task, what SpinMi provides, and a short acknowledgement
 4. Status — Pending, Approved, or Rejected
 
-The API validates Telegram `initData` with HMAC-SHA256, requires Telegram Premium, uses the ID and username from `initData` (not client-submitted values), allows one registration per Telegram ID, records `acknowledgedAt` when the user confirms the short notice, and stores new sign-ups as pending until the admin approves or rejects them.
+The API validates Telegram `initData` with HMAC-SHA256, requires Telegram Premium, uses the ID and username from `initData` (not client-submitted values), allows one registration per Telegram ID, records `acknowledgedAt` when the user confirms the short notice, and stores new sign-ups as pending until the admin approves or rejects them. Sign-up requires a Gram (TON) wallet: a user-friendly or raw TON address, or a TON DNS name such as `name.ton` (also `t.me` usernames). DNS names are resolved server-side through the public tonapi DNS endpoint; names that do not resolve are rejected. Both the typed value (`ton_input`) and the resolved address (`ton_address`) are stored, shown to the admin, and included in CSVs. Members can update the wallet from the status screen; each change is logged.
 
 Admin approvals are decided by the box bot (long polling). It calls `POST /api/admin/decide`, authenticated with an HMAC derived from `TELEGRAM_BOT_TOKEN`. Do not set a Telegram webhook — that would break long polling.
 
@@ -28,7 +28,8 @@ All of these require the HMAC headers `X-SpinMi-Timestamp` and `X-SpinMi-Signatu
 - `POST /api/admin/payouts/lookup` — look up a payout by `SME-00002` or id
 - `POST /api/admin/payouts/decide` — mark a payout paid or declined
 - `POST /api/admin/stats` — member and payout totals
-- `POST /api/admin/export` — CSV of registrations or payouts (includes payout refs)
+- `POST /api/wallet` — update the saved Gram (TON) wallet
+- `POST /api/admin/export` — CSV of registrations or payouts (includes payout refs and TON wallet fields)
 
 ## Develop
 

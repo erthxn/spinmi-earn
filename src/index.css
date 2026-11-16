@@ -75,10 +75,10 @@ a {
 }
 
 .brand-logo {
-  width: 72px;
-  height: 72px;
+  width: 64px;
+  height: 64px;
   object-fit: cover;
-  border-radius: 24px;
+  border-radius: 20px;
   box-shadow: var(--shadow);
   background: var(--mint);
 }
@@ -287,7 +287,7 @@ a {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 0;
+  padding: 6px 0;
   border-top: 1px solid rgba(16, 48, 45, 0.08);
   font-size: 0.95rem;
 }
@@ -300,6 +300,7 @@ a {
   font-weight: 600;
   text-align: right;
   word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .coming-soon {
@@ -459,4 +460,19 @@ a {
 
 .link-btn:active {
   background: rgba(74, 154, 146, 0.12);
+}
+
+.wallet-update {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+
+.wallet-update .muted {
+  margin: 0;
+}
+
+.card .local-btn {
+  margin-top: 4px;
+  margin-bottom: 0;
+  padding: 13px 16px;
 }

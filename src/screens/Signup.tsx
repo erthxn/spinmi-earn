@@ -1,10 +1,12 @@
 import { useCallback } from 'react';
 import { hapticImpact, hapticNotify, useBackButton, useMainButton } from '../telegram';
+import { looksLikeTonInput, TON_FIELD_HINT } from '../tonInput';
 
 type Form = {
   fullName: string;
   username: string;
   telegramId: string;
+  tonInput: string;
 };
 
 type Props = {
@@ -17,7 +19,7 @@ type Props = {
 };
 
 export function Signup({ form, onChange, error, submitting, onBack, onContinue }: Props) {
-  const canContinue = form.fullName.trim().length >= 2 && !submitting;
+  const canContinue = form.fullName.trim().length >= 2 && looksLikeTonInput(form.tonInput) && !submitting;
 
   const handleContinue = useCallback(() => {
     if (!canContinue) {
@@ -93,6 +95,18 @@ export function Signup({ form, onChange, error, submitting, onBack, onContinue }
         <p className="muted">
           You can look it up with @userinfobot if you need to confirm it.
         </p>
+        <div className="field">
+          <label htmlFor="tonInput">Gram (TON) wallet</label>
+          <input
+            id="tonInput"
+            autoComplete="off"
+            spellCheck={false}
+            value={form.tonInput}
+            onChange={(e) => onChange({ ...form, tonInput: e.target.value })}
+            placeholder="EQ… or name.ton"
+          />
+          <p className="muted">{TON_FIELD_HINT}</p>
+        </div>
       </div>
     </section>
   );

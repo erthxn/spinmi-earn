@@ -10,7 +10,9 @@ CREATE TABLE IF NOT EXISTS registrations (
   acknowledged_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   decided_at TIMESTAMPTZ,
-  decided_by BIGINT
+  decided_by BIGINT,
+  ton_input TEXT NOT NULL DEFAULT '',
+  ton_address TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS admin_actions (
@@ -38,3 +40,6 @@ CREATE TABLE IF NOT EXISTS payouts (
 CREATE INDEX IF NOT EXISTS payouts_telegram_id_idx ON payouts (telegram_id);
 CREATE INDEX IF NOT EXISTS payouts_status_idx ON payouts (status);
 CREATE INDEX IF NOT EXISTS payouts_ref_idx ON payouts (ref);
+
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS ton_input TEXT NOT NULL DEFAULT '';
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS ton_address TEXT NOT NULL DEFAULT '';

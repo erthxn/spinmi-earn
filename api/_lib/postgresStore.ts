@@ -25,6 +25,8 @@ function mapRegistration(row: Record<string, unknown>): Registration {
     decidedAt: isoOrNull(row.decided_at),
     decidedBy: row.decided_by == null ? null : Number(row.decided_by),
     createdAt: iso(row.created_at),
+    tonInput: String(row.ton_input ?? ''),
+    tonAddress: String(row.ton_address ?? ''),
   });
 }
 
@@ -56,7 +58,7 @@ export function postgresStore(): DataStore {
       await ensureSchema();
       const rows = (await sql()`
         INSERT INTO registrations (
-          telegram_id, full_name, username, is_premium, status, acknowledged_at, created_at, decided_at, decided_by
+          telegram_id, full_name, username, is_premium, status, acknowledged_at, created_at, decided_at, decided_by, ton_input, ton_address
         ) VALUES (
           ${record.telegramId},
           ${record.fullName},
@@ -66,7 +68,9 @@ export function postgresStore(): DataStore {
           ${record.acknowledgedAt ?? record.acceptedAt},
           ${record.createdAt ?? record.acceptedAt},
           ${record.decidedAt ?? null},
-          ${record.decidedBy ?? null}
+          ${record.decidedBy ?? null},
+          ${record.tonInput ?? ''},
+          ${record.tonAddress ?? ''}
         )
         ON CONFLICT (telegram_id) DO NOTHING
         RETURNING *
@@ -89,7 +93,9 @@ export function postgresStore(): DataStore {
           status = ${next.status},
           acknowledged_at = ${next.acknowledgedAt},
           decided_at = ${next.decidedAt ?? null},
-          decided_by = ${next.decidedBy ?? null}
+          decided_by = ${next.decidedBy ?? null},
+          ton_input = ${next.tonInput ?? ''},
+          ton_address = ${next.tonAddress ?? ''}
         WHERE telegram_id = ${telegramId}
         RETURNING *
       `) as Record<string, unknown>[];

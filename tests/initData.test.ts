@@ -94,7 +94,7 @@ describe('initData validation', () => {
 });
 
 describe('registration API rules', () => {
-  const body = { fullName: 'Ada Lovelace', acknowledged: true };
+  const body = { fullName: 'Ada Lovelace', acknowledged: true, tonInput: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' };
 
   it('rejects unsigned requests', async () => {
     const result = await lookupRegistration(null, TEST_TOKEN, memoryStore(), NOW);
@@ -116,7 +116,7 @@ describe('registration API rules', () => {
     const result = await submitRegistration(
       initData,
       TEST_TOKEN,
-      { fullName: 'Ada Lovelace', acknowledged: true } as { fullName: string; acknowledged: boolean },
+      { fullName: 'Ada Lovelace', acknowledged: true, tonInput: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' },
       store,
       new Date(NOW * 1000),
     );
@@ -176,6 +176,8 @@ describe('registration API rules', () => {
       expect(first.body.registration?.username).toBe('ada');
       expect(first.body.registration?.status).toBe('pending');
       expect(first.body.registration?.acknowledgedAt).toBe(new Date(NOW * 1000).toISOString());
+      expect(first.body.registration?.tonInput).toBe('EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+      expect(first.body.registration?.tonAddress).toBe('EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
     }
     expect(notifications).toEqual([USER_ID]);
 
@@ -202,12 +204,16 @@ describe('registration API rules', () => {
       status: 'pending',
       acceptedAt: '2026-11-16T15:05:00.000Z',
       acknowledgedAt: '2026-11-16T15:05:00.000Z',
+      tonInput: 'foundation.ton',
+      tonAddress: '0:abababababababababababababababababababababababababababababababab',
     });
     expect(text).toContain('New SpinMi Earn sign-up');
     expect(text).toContain('Ada Lovelace');
     expect(text).toContain('@ada');
     expect(text).toContain(String(USER_ID));
     expect(text).toContain('Premium: Yes');
+    expect(text).toContain('foundation.ton');
+    expect(text).toContain('0:abababababababababababababababababababababababababababababababab');
     expect(text.toLowerCase()).not.toContain('token');
   });
 });
@@ -256,7 +262,7 @@ describe('admin HMAC and decide', () => {
   it('approves and rejects pending sign-ups, and only accepts the admin id', async () => {
     const store = memoryStore();
     const initData = signedInitData({ is_premium: true });
-    const created = await submitRegistration(initData, TEST_TOKEN, { fullName: 'Ada Lovelace', acknowledged: true }, store, new Date(NOW * 1000));
+    const created = await submitRegistration(initData, TEST_TOKEN, { fullName: 'Ada Lovelace', acknowledged: true, tonInput: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA' }, store, new Date(NOW * 1000));
     expect(created.http).toBe(201);
 
     const forbidden = await decideRegistration(

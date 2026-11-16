@@ -53,7 +53,7 @@ export async function createPayout(store: DataStore, input: {
       telegramId: input.telegramId,
       payload: { ref: payout.ref, amount: payout.amount, currency: payout.currency },
     });
-    return { http: 201, body: { ok: true, payout } };
+    return { http: 201, body: { ok: true, payout, registration: member } };
   } catch (error) {
     const message = error instanceof Error && error.message === 'NOT_FOUND'
       ? 'No registration was found for that Telegram ID.'
