@@ -24,6 +24,7 @@ export type Registration = {
   decidedAt?: string | null;
   tonInput: string;
   tonAddress: string;
+  tonAddressFriendly?: string;
 };
 
 export type MeResponse = {

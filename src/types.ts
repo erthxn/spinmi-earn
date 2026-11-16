@@ -51,8 +51,10 @@ export type TelegramWebApp = {
   expand: () => void;
   close: () => void;
   openTelegramLink: (url: string) => void;
+  openLink: (url: string, options?: { try_instant_view?: boolean }) => void;
   setHeaderColor: (color: string) => void;
   setBackgroundColor: (color: string) => void;
+  setBottomBarColor: (color: string) => void;
   MainButton: MainButton;
   BackButton: BackButton;
   HapticFeedback: HapticFeedback;

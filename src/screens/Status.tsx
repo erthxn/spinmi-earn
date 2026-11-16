@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react';
 import { updateWallet, type Registration, type RegistrationStatus } from '../api';
 import { hapticImpact, hapticNotify, useBackButton, useMainButton } from '../telegram';
+import { displayTonAddress } from '../tonDisplay';
 import { looksLikeTonInput } from '../tonInput';
+import { formatUtc } from '../time';
 
 const LOGO = 'https://spinmi.xyz/assets/SpinMiLogo-B_L_TX7M.png';
 
@@ -11,20 +13,10 @@ type Props = {
   onWalletUpdated?: (registration: Registration) => void;
 };
 
-function formatDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Africa/Lagos',
-  }).format(date);
-}
-
 function heading(status: RegistrationStatus): { eyebrow: string; title: string; lede: string } {
   if (status === 'approved') {
     return {
-      eyebrow: "You're in",
+      eyebrow: 'SpinMi Earn',
       title: "You're approved.",
       lede: 'Rewards are live.',
     };
@@ -39,7 +31,7 @@ function heading(status: RegistrationStatus): { eyebrow: string; title: string; 
   return {
     eyebrow: 'SpinMi Earn',
     title: 'Sign-up received.',
-    lede: 'Your sign-up is pending approval. Rewards go live instantly once you are approved.',
+    lede: 'Your sign-up is pending approval.',
   };
 }
 
@@ -98,7 +90,7 @@ export function Status({ registration, onClose, onWalletUpdated }: Props) {
   const status = registration.status ?? 'pending';
   const copy = heading(status);
   const username = registration.username || registration.tgUsername;
-  const resolved = registration.tonAddress;
+  const resolved = registration.tonAddressFriendly || displayTonAddress(registration.tonAddress);
   const entered = registration.tonInput;
 
   return (
@@ -108,8 +100,8 @@ export function Status({ registration, onClose, onWalletUpdated }: Props) {
         <span />
         <span className="active" />
       </div>
-      <div className="brand">
-        <img className="brand-logo" src={LOGO} alt="SpinMi logo" width={64} height={64} />
+      <div className="brand heading-block">
+        <img className="brand-logo" src={LOGO} alt="SpinMi logo" width={84} height={84} />
         <p className="eyebrow">{copy.eyebrow}</p>
         <h1>{copy.title}</h1>
         <p className="lede">{copy.lede}</p>
@@ -136,7 +128,7 @@ export function Status({ registration, onClose, onWalletUpdated }: Props) {
             <span>Gram wallet</span>
             <strong>{resolved || 'Not set'}</strong>
           </li>
-          {entered && entered !== resolved && (
+          {entered && entered !== registration.tonAddress && entered !== resolved && (
             <li>
               <span>Entered as</span>
               <strong>{entered}</strong>
@@ -144,12 +136,12 @@ export function Status({ registration, onClose, onWalletUpdated }: Props) {
           )}
           <li>
             <span>Submitted</span>
-            <strong>{formatDate(registration.acceptedAt)} WAT</strong>
+            <strong>{formatUtc(registration.acceptedAt)}</strong>
           </li>
           {registration.decidedAt && status !== 'pending' && (
             <li>
               <span>Decided</span>
-              <strong>{formatDate(registration.decidedAt)} WAT</strong>
+              <strong>{formatUtc(registration.decidedAt)}</strong>
             </li>
           )}
         </ul>
@@ -175,9 +167,9 @@ export function Status({ registration, onClose, onWalletUpdated }: Props) {
               setWalletSaved('');
               setWalletError('');
             }}
-            placeholder="EQ… or name.ton"
+            placeholder="TON address or DNS"
           />
-          <p className="muted">A TON address or a name like name.ton.</p>
+          <p className="muted">TON address or DNS</p>
         </div>
         <button type="button" className="local-btn" disabled={!canSave} onClick={() => void handleSaveWallet()}>
           {saving ? 'Saving…' : 'Update wallet'}

@@ -12,6 +12,7 @@ const base = `http://127.0.0.1:${port}`;
 
 const screens = [
   { name: '01-welcome', path: '/?mock=1&screen=welcome' },
+  { name: '01b-welcome-nonpremium', path: '/?mock=1&screen=welcome&premium=0' },
   { name: '02-signup', path: '/?mock=1&screen=signup' },
   { name: '03-what-youll-do', path: '/?mock=1&screen=whatyoulldo' },
   { name: '04-status', path: '/?mock=1&screen=status&registered=1&status=pending' },

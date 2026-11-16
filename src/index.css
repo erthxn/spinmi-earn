@@ -58,11 +58,16 @@ a {
 .app {
   min-height: 100vh;
   min-height: 100dvh;
-  padding: calc(16px + var(--tg-safe-top)) 20px calc(32px + var(--tg-safe-bottom) + 120px);
+  padding: calc(16px + var(--tg-safe-top)) 20px calc(24px + var(--tg-safe-bottom));
   display: flex;
   flex-direction: column;
   max-width: 430px;
   margin: 0 auto;
+}
+
+/* Extra room only for the mock MainButton in a browser preview. */
+body.mock-telegram .app {
+  padding-bottom: calc(24px + var(--tg-safe-bottom) + 88px);
 }
 
 .brand {
@@ -110,6 +115,56 @@ a {
   color: var(--ink);
   opacity: 0.92;
 }
+
+.heading-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0;
+  margin: 2px 0 22px;
+}
+
+.heading-block .brand-logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 22px;
+  margin: 0 0 12px;
+}
+
+.heading-block .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--teal-dark);
+  background: rgba(16, 48, 45, 0.08);
+  border-radius: 999px;
+  padding: 5px 11px;
+  margin: 0 0 10px;
+  line-height: 1;
+}
+
+.heading-block h1 {
+  font-size: 2.45rem;
+  line-height: 1.05;
+  margin: 0;
+}
+
+.heading-block .lede {
+  margin: 10px 0 0;
+  font-size: 1.02rem;
+  line-height: 1.4;
+  max-width: 22rem;
+}
+
+.heading-block .status-pill {
+  margin-top: 14px;
+}
+
 
 .card {
   background: var(--cream);
@@ -362,9 +417,14 @@ a {
   display: flex;
   gap: 10px;
   justify-content: stretch;
-  padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, transparent, rgba(161, 208, 203, 0.92) 28%, var(--mint));
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: transparent;
   z-index: 20;
+  pointer-events: none;
+}
+
+#mock-telegram-chrome button {
+  pointer-events: auto;
 }
 
 #mock-telegram-chrome button[data-back] {

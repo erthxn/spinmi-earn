@@ -123,8 +123,10 @@ export function installMockTelegram(): void {
       expand() {},
       close() {},
       openTelegramLink(url: string) { window.open(url, '_blank'); },
+      openLink(url: string) { window.open(url, '_blank'); },
       setHeaderColor() {},
       setBackgroundColor() {},
+      setBottomBarColor() {},
       MainButton,
       BackButton,
       HapticFeedback: {

@@ -1,3 +1,5 @@
+import { toNonBounceableAddress } from './tonAddress.js';
+
 export const REASON_OK = 'OK';
 export const REASON_NOT_PREMIUM = 'NOT_PREMIUM';
 export const REASON_ALREADY_REGISTERED = 'ALREADY_REGISTERED';
@@ -9,11 +11,24 @@ export const MSG_NOT_PREMIUM =
 export const MSG_ALREADY_REGISTERED =
   'This Telegram account is already registered for SpinMi Earn. One registration is allowed per Telegram ID.';
 export const MSG_INVALID_NAME =
-  'Please enter your full name (at least 2 characters, letters and spaces).';
+  'Please enter your name (1 to 64 characters).';
 export const MSG_ACK_REQUIRED =
   'Please confirm that you understand and agree before you sign up.';
 
-const NAME_OK = /^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'’.\- ]{1,99}$/;
+function stripControls(text: string): string {
+  let cleaned = '';
+  for (const char of text) {
+    if (!/\p{Cc}/u.test(char)) cleaned += char;
+  }
+  return cleaned;
+}
+
+function visibleLength(text: string): number {
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    return [...new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(text)].length;
+  }
+  return [...text].length;
+}
 
 export type Decision = {
   allowed: boolean;
@@ -37,13 +52,15 @@ export type Registration = {
   createdAt?: string;
   tonInput: string;
   tonAddress: string;
+  tonAddressFriendly?: string;
 };
 
 export function normalizeName(text: string | null | undefined): string | null {
   if (text === null || text === undefined) return null;
-  const cleaned = text.trim().split(/\s+/).join(' ');
-  if (!NAME_OK.test(cleaned)) return null;
-  return cleaned;
+  const trimmed = stripControls(text).trim();
+  const length = visibleLength(trimmed);
+  if (length < 1 || length > 64) return null;
+  return trimmed;
 }
 
 export function isPremiumFlag(flag: boolean | null | undefined): boolean {
@@ -61,6 +78,7 @@ export function normalizeRegistration(record: Registration): Registration {
     createdAt: record.createdAt ?? record.acceptedAt,
     tonInput: record.tonInput ?? '',
     tonAddress: record.tonAddress ?? '',
+    tonAddressFriendly: toNonBounceableAddress(record.tonAddress) || record.tonAddress || '',
   };
 }
 

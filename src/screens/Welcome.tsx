@@ -1,11 +1,12 @@
 import { useCallback } from 'react';
-import { hapticImpact, openTelegramLink, useBackButton, useMainButton } from '../telegram';
+import { hapticImpact, openLink, openTelegramLink, useBackButton, useMainButton } from '../telegram';
 
 const LOGO = 'https://spinmi.xyz/assets/SpinMiLogo-B_L_TX7M.png';
 
-const COMMUNITY = 'https://t.me/spinmi';
+const COMMUNITY = 'https://t.me/spinmicommunity';
 const NEWS = 'https://t.me/spinminews';
-const PREMIUM = 'https://t.me/premium';
+const PREMIUM = 'https://t.me/getpremium';
+const X_PROFILE = 'https://x.com/spinmibot';
 
 type Props = {
   onContinue: () => void;
@@ -36,7 +37,7 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
         <span />
         <span />
       </div>
-      <div className="brand">
+      <div className="brand heading-block">
         <img className="brand-logo" src={LOGO} alt="SpinMi logo" width={84} height={84} />
         <p className="eyebrow">Rewards program</p>
         <h1>SpinMi Earn</h1>
@@ -67,6 +68,9 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
               <button type="button" className="link-btn" onClick={() => openTelegramLink(PREMIUM)}>
                 Get Telegram Premium
               </button>
+              <button type="button" className="link-btn" onClick={() => openLink(X_PROFILE)}>
+                Follow on X
+              </button>
             </div>
           </div>
         </>
@@ -81,14 +85,6 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
             spinmi.xyz
           </a>
           .
-        </p>
-      </div>
-
-      <div className="card">
-        <h2>What is SpinMi Earn?</h2>
-        <p>
-          This Mini App is the SpinMi Earn rewards program. Rewards are available now
-          and go live instantly once your sign-up is approved.
         </p>
       </div>
     </section>

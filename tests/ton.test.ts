@@ -10,6 +10,8 @@ import {
   MSG_TON_UNRESOLVED,
   normalizeTonAddress,
   normalizeTonName,
+  toNonBounceableAddress,
+  toRawTonAddress,
 } from '../api/_lib/tonAddress.js';
 import { resolveTonInput, type TonFetcher } from '../api/_lib/tonResolve.js';
 import { computeInitDataHash } from '../api/_lib/initData.js';
@@ -194,7 +196,20 @@ describe('registration and wallet update with TON input', () => {
 describe('admin display of both TON fields', () => {
   it('shows the resolved address and the typed name when they differ', () => {
     const lines = formatTonLines({ tonInput: 'foundation.ton', tonAddress: RAW });
-    expect(lines.join('\n')).toContain(RAW);
+    const friendly = toNonBounceableAddress(RAW)!;
+    expect(lines.join('\n')).toContain(friendly);
+    expect(lines.join('\n')).not.toContain(RAW);
     expect(lines.join('\n')).toContain('foundation.ton');
+  });
+
+  it('converts raw and bounceable addresses to non-bounceable UQ form', () => {
+    const raw = '0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8';
+    const bounceable = 'EQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqB2N';
+    const expected = 'UQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqEBI';
+    expect(toNonBounceableAddress(raw)).toBe(expected);
+    expect(toNonBounceableAddress(bounceable)).toBe(expected);
+    expect(toNonBounceableAddress(expected)).toBe(expected);
+    expect(toRawTonAddress(expected)).toBe(raw);
+    expect(toRawTonAddress(bounceable)).toBe(raw);
   });
 });

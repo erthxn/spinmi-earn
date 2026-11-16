@@ -1,5 +1,7 @@
 import { ADMIN_CHAT_ID } from './adminAuth.js';
 import type { Registration } from './registration.js';
+import { formatUtc } from './time.js';
+import { displayTonAddress } from './tonAddress.js';
 
 export type NotifyResult = { notified: boolean; error?: string };
 
@@ -11,19 +13,16 @@ export function formatTonLines(record: { tonInput?: string | null; tonAddress?: 
   const address = (record.tonAddress || '').trim();
   const typed = (record.tonInput || '').trim();
   if (!address && !typed) return ['Gram wallet: —'];
-  const lines = [`Gram wallet: <code>${escapeHtml(address || '—')}</code>`];
-  if (typed && typed !== address) {
+  const friendly = displayTonAddress(address) || address || '—';
+  const lines = [`Gram wallet: <code>${escapeHtml(friendly)}</code>`];
+  if (typed && typed !== address && typed !== friendly) {
     lines.push(`Entered as: ${escapeHtml(typed)}`);
   }
   return lines;
 }
 
 export function formatAdminSignupMessage(record: Registration): string {
-  const time = new Intl.DateTimeFormat('en-GB', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Africa/Lagos',
-  }).format(new Date(record.acceptedAt));
+  const time = formatUtc(record.acceptedAt);
   const username = record.tgUsername
     ? `@${record.tgUsername}`
     : record.username
@@ -37,7 +36,7 @@ export function formatAdminSignupMessage(record: Registration): string {
     `Telegram ID: <code>${record.telegramId}</code>`,
     `Premium: ${record.isPremium ? 'Yes' : 'No'}`,
     ...formatTonLines(record),
-    `Time: ${escapeHtml(time)} WAT`,
+    `Time: ${escapeHtml(time)}`,
   ].join('\n');
 }
 

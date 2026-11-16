@@ -1,5 +1,6 @@
 import type { Payout } from './models.js';
 import type { Registration } from './registration.js';
+import { displayTonAddress } from './tonAddress.js';
 
 function cell(value: unknown): string {
   const text = value == null ? '' : String(value);
@@ -21,6 +22,7 @@ export function registrationsCsv(rows: Registration[]): string {
       'status',
       'ton_input',
       'ton_address',
+      'ton_address_friendly',
       'acknowledged_at',
       'created_at',
       'decided_at',
@@ -34,6 +36,7 @@ export function registrationsCsv(rows: Registration[]): string {
       row.status,
       row.tonInput ?? '',
       row.tonAddress ?? '',
+      displayTonAddress(row.tonAddress) || row.tonAddress || '',
       row.acknowledgedAt,
       row.createdAt ?? row.acceptedAt,
       row.decidedAt ?? '',
@@ -55,6 +58,7 @@ export function payoutsCsv(rows: Payout[], registrations: Registration[] = []): 
       'note',
       'ton_input',
       'ton_address',
+      'ton_address_friendly',
       'created_at',
       'decided_at',
       'decided_by',
@@ -71,6 +75,7 @@ export function payoutsCsv(rows: Payout[], registrations: Registration[] = []): 
         row.note ?? '',
         member?.tonInput ?? '',
         member?.tonAddress ?? '',
+        displayTonAddress(member?.tonAddress) || member?.tonAddress || '',
         row.createdAt,
         row.decidedAt ?? '',
         row.decidedBy ?? '',

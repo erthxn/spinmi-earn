@@ -12,6 +12,7 @@ import { lookupRegistration, submitRegistration } from '../api/_lib/register.js'
 import { decideRegistration } from '../api/_lib/decide.js';
 import { ADMIN_CHAT_ID, signAdminRequest, verifyAdminRequest } from '../api/_lib/adminAuth.js';
 import { formatAdminSignupMessage } from '../api/_lib/notify.js';
+import { toNonBounceableAddress } from '../api/_lib/tonAddress.js';
 
 const TEST_TOKEN = '123456789:TEST_TOKEN_DO_NOT_USE';
 const USER_ID = 424242424;
@@ -213,7 +214,10 @@ describe('registration API rules', () => {
     expect(text).toContain(String(USER_ID));
     expect(text).toContain('Premium: Yes');
     expect(text).toContain('foundation.ton');
-    expect(text).toContain('0:abababababababababababababababababababababababababababababababab');
+    expect(text).toContain(toNonBounceableAddress('0:abababababababababababababababababababababababababababababababab')!);
+    expect(text).not.toContain('0:abababababababababababababababababababababababababababababababab');
+    expect(text).toContain('16 Nov 2026 at 15:05 UTC');
+    expect(text).not.toContain('WAT');
     expect(text.toLowerCase()).not.toContain('token');
   });
 });

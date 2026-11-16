@@ -18,6 +18,9 @@ export function bootTelegram(): void {
     webApp.expand();
     webApp.setHeaderColor(BRAND_MINT);
     webApp.setBackgroundColor(BRAND_MINT);
+    if (typeof webApp.setBottomBarColor === 'function') {
+      webApp.setBottomBarColor(BRAND_MINT);
+    }
   } catch {
     // Older clients may not support color setters.
   }
@@ -93,6 +96,19 @@ export function openTelegramLink(url: string): void {
   try {
     if (webApp && typeof webApp.openTelegramLink === 'function') {
       webApp.openTelegramLink(url);
+      return;
+    }
+  } catch {
+    /* fall through */
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+export function openLink(url: string): void {
+  const webApp = getWebApp();
+  try {
+    if (webApp && typeof webApp.openLink === 'function') {
+      webApp.openLink(url);
       return;
     }
   } catch {
