@@ -10,6 +10,7 @@ import {
   MSG_TON_UNRESOLVED,
   normalizeTonAddress,
   normalizeTonName,
+  shortenWallet,
   toNonBounceableAddress,
   toRawTonAddress,
 } from '../api/_lib/tonAddress.js';
@@ -211,5 +212,12 @@ describe('admin display of both TON fields', () => {
     expect(toNonBounceableAddress(expected)).toBe(expected);
     expect(toRawTonAddress(expected)).toBe(raw);
     expect(toRawTonAddress(bounceable)).toBe(raw);
+  });
+});
+
+describe('shortenWallet', () => {
+  it('shortens a UQ address as UQCD39…8xqEBI', () => {
+    const full = 'UQCD39VS5jcptHL8vMjEXrzGaRcCVYto7HUn4bpAOg8xqEBI';
+    expect(shortenWallet(full)).toBe('UQCD39…8xqEBI');
   });
 });

@@ -58,7 +58,9 @@ describe('payout flow and stats', () => {
     const payout = created.body.payout as { id: number; ref: string };
     const decided = await decidePayout(store, { adminId: ADMIN_CHAT_ID, ref: 'SME-00001', decision: 'approve' });
     expect(decided.http).toBe(200);
-    expect(decided.body.payout).toMatchObject({ ref: 'SME-00001', status: 'paid' });
+    expect(decided.body.payout).toMatchObject({ ref: 'SME-00001', status: 'approved' });
+    const paid = await decidePayout(store, { adminId: ADMIN_CHAT_ID, ref: 'SME-00001', decision: 'paid' });
+    expect(paid.body.payout).toMatchObject({ ref: 'SME-00001', status: 'paid' });
     const found = await store.getPayoutByRef('SME-00001');
     expect(found?.id).toBe(payout.id);
     expect(found?.status).toBe('paid');

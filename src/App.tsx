@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchMe, submitRegistration, type Registration } from './api';
 import { isMockMode, mockParams } from './mockTelegram';
+import { Dashboard, type DashboardTab } from './screens/Dashboard';
 import { Signup } from './screens/Signup';
 import { Status } from './screens/Status';
 import { Welcome } from './screens/Welcome';
 import { WhatYoullDo } from './screens/WhatYoullDo';
-import { bootTelegram, getTelegramUser, hapticNotify } from './telegram';
+import { bootTelegram, getTelegramUser, hapticNotify, useNativeBottomButtonsHidden } from './telegram';
 
-type Screen = 'loading' | 'welcome' | 'signup' | 'whatyoulldo' | 'status';
+type Screen = 'loading' | 'welcome' | 'signup' | 'whatyoulldo' | 'status' | 'dashboard';
 
 type Form = {
   fullName: string;
@@ -26,6 +27,7 @@ export default function App() {
   const [premiumBlocked, setPremiumBlocked] = useState(false);
   const [premiumMessage, setPremiumMessage] = useState('');
   const [outsideTelegram, setOutsideTelegram] = useState(false);
+  useNativeBottomButtonsHidden();
 
   const initialScreen = useMemo<Screen | null>(() => {
     if (!isMockMode()) return null;
@@ -34,10 +36,12 @@ export default function App() {
       requested === 'signup' ||
       requested === 'whatyoulldo' ||
       requested === 'status' ||
-      requested === 'welcome'
+      requested === 'welcome' ||
+      requested === 'dashboard'
     ) {
       return requested;
     }
+    if (mockParams().get('tab')) return 'dashboard';
     return 'welcome';
   }, []);
 
@@ -78,9 +82,13 @@ export default function App() {
         }
         if (me.registered && me.registration) {
           setRegistration(me.registration);
-          setScreen(initialScreen === 'welcome' ? 'status' : initialScreen || 'status');
-          if (initialScreen && initialScreen !== 'status' && isMockMode() && mockParams().get('registered') !== '1') {
+          const dest: Screen = me.registration.status === 'approved' ? 'dashboard' : 'status';
+          if (isMockMode() && initialScreen && initialScreen !== 'status' && initialScreen !== 'dashboard' && mockParams().get('registered') !== '1') {
             setScreen(initialScreen);
+          } else if (isMockMode() && initialScreen === 'status' && me.registration.status === 'approved' && mockParams().get('forceStatus') === '1') {
+            setScreen('status');
+          } else {
+            setScreen(dest);
           }
           return;
         }
@@ -134,7 +142,7 @@ export default function App() {
       }
       hapticNotify('success');
       setRegistration(result.registration);
-      setScreen('status');
+      setScreen(result.registration.status === 'approved' ? 'dashboard' : 'status');
     } catch {
       hapticNotify('error');
       setError('Could not reach the SpinMi Earn server. Please try again in a moment.');
@@ -144,7 +152,7 @@ export default function App() {
   }, [form, acknowledged]);
 
   return (
-    <main className="app">
+    <main className={screen === 'dashboard' ? 'app has-tabs' : 'app has-action-bar'}>
       {screen === 'loading' && (
         <section className="fallback">
           <p className="eyebrow">SpinMi Earn</p>
@@ -182,6 +190,13 @@ export default function App() {
       {screen === 'status' && registration && (
         <Status
           registration={registration}
+          onWalletUpdated={setRegistration}
+        />
+      )}
+      {screen === 'dashboard' && registration && (
+        <Dashboard
+          registration={registration}
+          initialTab={(mockParams().get('tab') as DashboardTab | null) || 'tasks'}
           onWalletUpdated={setRegistration}
         />
       )}

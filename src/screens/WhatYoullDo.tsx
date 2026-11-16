@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { hapticImpact, hapticNotify, useBackButton, useMainButton } from '../telegram';
+import { ActionBar } from '../ActionBar';
+import { hapticImpact, hapticNotify, useBackButton, useNativeBottomButtonsHidden } from '../telegram';
 
 type Props = {
   acknowledged: boolean;
@@ -34,16 +35,11 @@ export function WhatYoullDo({
     onBack();
   }, [onBack]);
 
-  useMainButton({
-    text: submitting ? 'Saving…' : 'Sign up',
-    visible: true,
-    enabled: canSubmit,
-    onClick: handleSubmit,
-  });
+  useNativeBottomButtonsHidden();
   useBackButton({ visible: true, onClick: handleBack });
 
   return (
-    <section>
+    <section className="screen-long">
       <div className="steps" aria-hidden="true">
         <span />
         <span />
@@ -104,6 +100,13 @@ export function WhatYoullDo({
           <span>I understand and agree.</span>
         </label>
       </div>
+      <ActionBar
+        primary={submitting ? 'Saving…' : 'Sign up'}
+        primaryEnabled={canSubmit}
+        onPrimary={handleSubmit}
+        secondary="Back"
+        onSecondary={handleBack}
+      />
     </section>
   );
 }

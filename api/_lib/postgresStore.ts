@@ -39,6 +39,9 @@ function mapPayout(row: Record<string, unknown>): Payout {
     currency: String(row.currency || 'USD'),
     status: row.status as PayoutStatus,
     note: row.note == null ? null : String(row.note),
+    taskId: row.task_id == null ? null : String(row.task_id),
+    taskTitle: row.task_title == null ? null : String(row.task_title),
+    proof: row.proof == null ? null : String(row.proof),
     createdAt: iso(row.created_at),
     decidedAt: isoOrNull(row.decided_at),
     decidedBy: row.decided_by == null ? null : Number(row.decided_by),
@@ -109,14 +112,17 @@ export function postgresStore(): DataStore {
     async createPayout(input) {
       await ensureSchema();
       const rows = (await sql()`
-        INSERT INTO payouts (ref, telegram_id, amount, currency, status, note)
+        INSERT INTO payouts (ref, telegram_id, amount, currency, status, note, task_id, task_title, proof)
         VALUES (
           'SME-' || lpad(nextval('payout_ref_seq')::text, 5, '0'),
           ${input.telegramId},
           ${input.amount}::numeric,
           ${input.currency || 'USD'},
           'pending',
-          ${input.note ?? null}
+          ${input.note ?? null},
+          ${input.taskId ?? null},
+          ${input.taskTitle ?? null},
+          ${input.proof ?? null}
         )
         RETURNING *
       `) as Record<string, unknown>[];

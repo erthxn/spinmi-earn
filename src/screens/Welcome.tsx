@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { hapticImpact, openLink, openTelegramLink, useBackButton, useMainButton } from '../telegram';
+import { ActionBar } from '../ActionBar';
+import { hapticImpact, openLink, openTelegramLink, useBackButton, useNativeBottomButtonsHidden } from '../telegram';
 
 const LOGO = 'https://spinmi.xyz/assets/SpinMiLogo-B_L_TX7M.png';
 
@@ -22,12 +23,7 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
     onContinue();
   }, [onContinue, premiumBlocked, outsideTelegram]);
 
-  useMainButton({
-    text: 'Continue',
-    visible: !premiumBlocked && !outsideTelegram,
-    enabled: !premiumBlocked && !outsideTelegram,
-    onClick: handleContinue,
-  });
+  useNativeBottomButtonsHidden();
   useBackButton({ visible: false, onClick: () => undefined });
 
   return (
@@ -87,6 +83,20 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
           .
         </p>
       </div>
+
+      {!premiumBlocked && (
+        <div className="card">
+          <h2>What is SpinMi Earn?</h2>
+          <p>
+            This Mini App is the SpinMi Earn rewards program. Rewards are available now
+            and go live instantly once your sign-up is approved.
+          </p>
+        </div>
+      )}
+
+      {!premiumBlocked && !outsideTelegram && (
+        <ActionBar primary="Continue" onPrimary={handleContinue} />
+      )}
     </section>
   );
 }

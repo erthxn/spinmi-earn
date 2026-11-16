@@ -10,6 +10,9 @@ export type Payout = {
   currency: string;
   status: PayoutStatus;
   note: string | null;
+  taskId?: string | null;
+  taskTitle?: string | null;
+  proof?: string | null;
   createdAt: string;
   decidedAt: string | null;
   decidedBy: number | null;
@@ -57,6 +60,9 @@ export type DataStore = {
     amount: string;
     currency: string;
     note?: string | null;
+    taskId?: string | null;
+    taskTitle?: string | null;
+    proof?: string | null;
   }): Promise<Payout>;
   getPayoutById(id: number): Promise<Payout | null>;
   getPayoutByRef(ref: string): Promise<Payout | null>;

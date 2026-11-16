@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import termsMarkdown from '../../terms.md?raw';
 import { Markdown } from '../markdown';
-import { hapticImpact, hapticNotify, useBackButton, useMainButton } from '../telegram';
+import { ActionBar } from '../ActionBar';
+import { hapticImpact, hapticNotify, useBackButton, useNativeBottomButtonsHidden } from '../telegram';
 
 type Props = {
   accepted: boolean;
@@ -46,12 +47,7 @@ export function Terms({ accepted, onAcceptedChange, error, submitting, onBack, o
     onBack();
   }, [onBack]);
 
-  useMainButton({
-    text: submitting ? 'Saving…' : 'Accept',
-    visible: true,
-    enabled: canAccept,
-    onClick: handleAccept,
-  });
+  useNativeBottomButtonsHidden();
   useBackButton({ visible: true, onClick: handleBack });
 
   return (
@@ -90,6 +86,13 @@ export function Terms({ accepted, onAcceptedChange, error, submitting, onBack, o
         />
         <span>I have read and accept the Terms &amp; Conditions.</span>
       </label>
+      <ActionBar
+        primary={submitting ? 'Saving…' : 'Accept'}
+        primaryEnabled={canAccept}
+        onPrimary={handleAccept}
+        secondary="Back"
+        onSecondary={handleBack}
+      />
     </section>
   );
 }

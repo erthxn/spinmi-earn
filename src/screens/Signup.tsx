@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { isValidFullName } from '../name';
-import { hapticImpact, hapticNotify, useBackButton, useMainButton } from '../telegram';
+import { ActionBar } from '../ActionBar';
+import { hapticImpact, hapticNotify, useBackButton, useNativeBottomButtonsHidden } from '../telegram';
 import { looksLikeTonInput } from '../tonInput';
 
 type Form = {
@@ -36,12 +37,7 @@ export function Signup({ form, onChange, error, submitting, onBack, onContinue }
     onBack();
   }, [onBack]);
 
-  useMainButton({
-    text: 'Continue',
-    visible: true,
-    enabled: canContinue,
-    onClick: handleContinue,
-  });
+  useNativeBottomButtonsHidden();
   useBackButton({ visible: true, onClick: handleBack });
 
   return (
@@ -105,6 +101,13 @@ export function Signup({ form, onChange, error, submitting, onBack, onContinue }
           />
         </div>
       </div>
+      <ActionBar
+        primary="Continue"
+        primaryEnabled={canContinue}
+        onPrimary={handleContinue}
+        secondary="Back"
+        onSecondary={handleBack}
+      />
     </section>
   );
 }

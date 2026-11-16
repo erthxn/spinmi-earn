@@ -44,6 +44,8 @@ export type BackButton = {
   offClick: (fn: () => void) => void;
 };
 
+export type SecondaryButton = MainButton;
+
 export type TelegramWebApp = {
   initData: string;
   initDataUnsafe: { user?: TelegramUser; auth_date?: number; hash?: string };
@@ -56,6 +58,7 @@ export type TelegramWebApp = {
   setBackgroundColor: (color: string) => void;
   setBottomBarColor: (color: string) => void;
   MainButton: MainButton;
+  SecondaryButton?: SecondaryButton;
   BackButton: BackButton;
   HapticFeedback: HapticFeedback;
   themeParams: Record<string, string>;

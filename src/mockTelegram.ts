@@ -77,25 +77,6 @@ function syncChrome() {
   }
 }
 
-function ensureChrome() {
-  if (document.getElementById('mock-telegram-chrome')) return;
-  const bar = document.createElement('div');
-  bar.id = 'mock-telegram-chrome';
-  bar.innerHTML = `
-    <button type="button" data-back hidden>Back</button>
-    <button type="button" data-main hidden>Continue</button>
-  `;
-  bar.querySelector('[data-back]')?.addEventListener('click', () => {
-    listeners.back.forEach((fn) => fn());
-  });
-  bar.querySelector('[data-main]')?.addEventListener('click', () => {
-    const webApp = window.Telegram?.WebApp;
-    if (webApp && !webApp.MainButton.isActive) return;
-    listeners.main.forEach((fn) => fn());
-  });
-  document.body.appendChild(bar);
-}
-
 export function installMockTelegram(): void {
   if (window.Telegram?.WebApp?.initData && !isMockMode()) return;
   if (!isMockMode()) return;
@@ -128,6 +109,7 @@ export function installMockTelegram(): void {
       setBackgroundColor() {},
       setBottomBarColor() {},
       MainButton,
+      SecondaryButton: button('main') as unknown as TelegramWebApp['SecondaryButton'],
       BackButton,
       HapticFeedback: {
         impactOccurred() {},
@@ -144,6 +126,6 @@ export function installMockTelegram(): void {
     },
   };
 
-  if (document.body) ensureChrome();
-  else document.addEventListener('DOMContentLoaded', ensureChrome);
+  if (document.body) document.body.classList.add('in-page-actions');
+  else document.addEventListener('DOMContentLoaded', () => document.body.classList.add('in-page-actions'));
 }

@@ -21,9 +21,44 @@ export function bootTelegram(): void {
     if (typeof webApp.setBottomBarColor === 'function') {
       webApp.setBottomBarColor(BRAND_MINT);
     }
+    hideNativeBottomControls(webApp);
   } catch {
     // Older clients may not support color setters.
   }
+}
+
+/** Hide Telegram's native MainButton/SecondaryButton dock.
+ *  On iOS the dock draws a pale rounded plate above MainButton; we use in-page buttons instead. */
+export function hideNativeBottomControls(webApp = getWebApp()): void {
+  if (!webApp) return;
+  const hide = (button: { hide?: () => void; setParams?: (params: { is_visible?: boolean }) => void } | undefined) => {
+    if (!button) return;
+    try {
+      button.hide?.();
+    } catch {
+      /* ignore */
+    }
+    try {
+      button.setParams?.({ is_visible: false });
+    } catch {
+      /* ignore */
+    }
+  };
+  hide(webApp.MainButton);
+  hide(webApp.SecondaryButton);
+  const bottom = (webApp as TelegramWebApp & { BottomButton?: TelegramWebApp['MainButton'] }).BottomButton;
+  hide(bottom);
+  try {
+    if (typeof webApp.setBottomBarColor === 'function') webApp.setBottomBarColor(BRAND_MINT);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function useNativeBottomButtonsHidden(): void {
+  useEffect(() => {
+    hideNativeBottomControls();
+  }, []);
 }
 
 export function getTelegramUser(): TelegramUser | null {
@@ -50,29 +85,16 @@ export function hapticNotify(type: 'error' | 'success' | 'warning'): void {
   }
 }
 
-export function useMainButton(options: {
+export function useMainButton(_options: {
   text: string;
   visible: boolean;
   enabled: boolean;
   onClick: () => void;
 }): void {
-  const { text, visible, enabled, onClick } = options;
+  // Native MainButton is never shown. A pale iOS dock appears above it.
   useEffect(() => {
-    const button = getWebApp()?.MainButton;
-    if (!button) return;
-    button.setParams({
-      text,
-      color: BRAND_TEAL,
-      text_color: BRAND_WHITE,
-      is_active: enabled,
-      is_visible: visible,
-    });
-    const handler = () => onClick();
-    button.onClick(handler);
-    return () => {
-      button.offClick(handler);
-    };
-  }, [text, visible, enabled, onClick]);
+    hideNativeBottomControls();
+  }, []);
 }
 
 export function useBackButton(options: { visible: boolean; onClick: () => void }): void {

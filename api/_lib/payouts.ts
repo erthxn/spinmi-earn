@@ -70,9 +70,10 @@ export async function findPayout(store: DataStore, input: { payoutId?: number | 
   return null;
 }
 
-export function normalizePayoutDecision(value: string | undefined): 'paid' | 'declined' | null {
+export function normalizePayoutDecision(value: string | undefined): 'approved' | 'paid' | 'declined' | null {
   const raw = (value || '').trim().toLowerCase();
-  if (raw === 'approve' || raw === 'approved' || raw === 'paid' || raw === 'ok') return 'paid';
+  if (raw === 'approve' || raw === 'approved' || raw === 'ok') return 'approved';
+  if (raw === 'paid') return 'paid';
   if (raw === 'decline' || raw === 'declined' || raw === 'reject' || raw === 'rejected' || raw === 'no') return 'declined';
   return null;
 }
@@ -89,7 +90,7 @@ export async function decidePayout(store: DataStore, input: {
   }
   const status = normalizePayoutDecision(input.decision);
   if (!status) {
-    return { http: 400, body: { ok: false, reason: 'INVALID_DECISION', message: 'Decision must be approve/paid or decline.' } };
+    return { http: 400, body: { ok: false, reason: 'INVALID_DECISION', message: 'Decision must be approve, paid, or decline.' } };
   }
   const existing = await findPayout(store, input);
   if (!existing) {

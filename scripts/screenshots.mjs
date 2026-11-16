@@ -16,6 +16,9 @@ const screens = [
   { name: '02-signup', path: '/?mock=1&screen=signup' },
   { name: '03-what-youll-do', path: '/?mock=1&screen=whatyoulldo' },
   { name: '04-status', path: '/?mock=1&screen=status&registered=1&status=pending' },
+  { name: '05-dashboard-tasks', path: '/?mock=1&registered=1&status=approved&tab=tasks' },
+  { name: '06-dashboard-payouts', path: '/?mock=1&registered=1&status=approved&tab=payouts' },
+  { name: '07-dashboard-profile', path: '/?mock=1&registered=1&status=approved&tab=profile' },
 ];
 
 function waitForServer() {

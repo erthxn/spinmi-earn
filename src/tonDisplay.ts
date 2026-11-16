@@ -92,3 +92,9 @@ export function toRawTonAddress(text: string | null | undefined): string | null 
   for (const byte of parsed.hash) hex += byte.toString(16).padStart(2, '0');
   return `${parsed.workchain}:${hex}`;
 }
+
+export function shortenWallet(address: string, head = 6, tail = 6): string {
+  const text = address.trim();
+  if (text.length <= head + tail + 1) return text;
+  return `${text.slice(0, head)}…${text.slice(-tail)}`;
+}

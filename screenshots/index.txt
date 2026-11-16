@@ -3,3 +3,6 @@
 /workspace/spinmi-earn/screenshots/02-signup.png
 /workspace/spinmi-earn/screenshots/03-what-youll-do.png
 /workspace/spinmi-earn/screenshots/04-status.png
+/workspace/spinmi-earn/screenshots/05-dashboard-tasks.png
+/workspace/spinmi-earn/screenshots/06-dashboard-payouts.png
+/workspace/spinmi-earn/screenshots/07-dashboard-profile.png
