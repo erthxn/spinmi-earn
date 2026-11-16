@@ -1,4 +1,4 @@
-import { validateInitData } from '../../shared/initData';
+import { validateInitData } from './initData.js';
 import {
   MSG_ALREADY_REGISTERED,
   evaluateRegistration,
@@ -7,8 +7,8 @@ import {
   parseTelegramId,
   publicUser,
   type Registration,
-} from '../../shared/registration';
-import type { RegistrationStore } from './store';
+} from './registration.js';
+import type { RegistrationStore } from './store.js';
 
 export type RegisterBody = {
   fullName?: string;

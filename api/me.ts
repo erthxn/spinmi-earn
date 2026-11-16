@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { MSG_UNSIGNED } from '../shared/initData';
-import { lookupRegistration } from './_lib/register';
-import { blobStore } from './_lib/store';
-import { botToken, readInitData, send } from './_lib/http';
+import { MSG_UNSIGNED } from './_lib/initData.js';
+import { lookupRegistration } from './_lib/register.js';
+import { blobStore } from './_lib/store.js';
+import { botToken, readInitData, send } from './_lib/http.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') {

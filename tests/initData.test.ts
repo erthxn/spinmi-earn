@@ -5,15 +5,15 @@ import {
   MSG_UNSIGNED,
   computeInitDataHash,
   validateInitData,
-} from '../shared/initData';
+} from '../api/_lib/initData.js';
 import {
   MSG_ALREADY_REGISTERED,
   MSG_ID_MISMATCH,
   MSG_NOT_PREMIUM,
   MSG_TERMS_REQUIRED,
-} from '../shared/registration';
-import { memoryStore } from '../api/_lib/store';
-import { lookupRegistration, submitRegistration } from '../api/_lib/register';
+} from '../api/_lib/registration.js';
+import { memoryStore } from '../api/_lib/store.js';
+import { lookupRegistration, submitRegistration } from '../api/_lib/register.js';
 
 const TEST_TOKEN = '123456789:TEST_TOKEN_DO_NOT_USE';
 const USER_ID = 424242424;

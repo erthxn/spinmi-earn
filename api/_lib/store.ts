@@ -1,5 +1,5 @@
 import { get, put } from '@vercel/blob';
-import type { Registration } from '../../shared/registration';
+import type { Registration } from './registration.js';
 
 export type RegistrationStore = {
   get(telegramId: number): Promise<Registration | null>;
