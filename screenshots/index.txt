@@ -1,4 +1,4 @@
 /workspace/spinmi-earn/screenshots/01-welcome.png
 /workspace/spinmi-earn/screenshots/02-signup.png
-/workspace/spinmi-earn/screenshots/03-terms.png
+/workspace/spinmi-earn/screenshots/03-what-youll-do.png
 /workspace/spinmi-earn/screenshots/04-status.png

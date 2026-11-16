@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { MSG_UNSIGNED } from './_lib/initData.js';
+import { notifyAdminOfRegistration } from './_lib/notify.js';
 import { submitRegistration, type RegisterBody } from './_lib/register.js';
-import { blobStore } from './_lib/store.js';
+import { getStore } from './_lib/store.js';
 import { botToken, readInitData, readJsonBody, send } from './_lib/http.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -24,6 +25,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return;
   }
   const body = readJsonBody(req) as RegisterBody;
-  const result = await submitRegistration(initData, token, body, blobStore());
+  const result = await submitRegistration(initData, token, body, await getStore(), new Date(), (record) =>
+    notifyAdminOfRegistration(token, record),
+  );
   send(res, result.http, result.body);
 }

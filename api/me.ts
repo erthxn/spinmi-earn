@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { MSG_UNSIGNED } from './_lib/initData.js';
 import { lookupRegistration } from './_lib/register.js';
-import { blobStore } from './_lib/store.js';
+import { getStore } from './_lib/store.js';
 import { botToken, readInitData, send } from './_lib/http.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -23,6 +23,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     send(res, 500, { ok: false, reason: 'SERVER_MISCONFIGURED', message: 'The server is missing its Telegram token.' });
     return;
   }
-  const result = await lookupRegistration(initData, token, blobStore());
+  const result = await lookupRegistration(initData, token, await getStore());
   send(res, result.http, result.body);
 }

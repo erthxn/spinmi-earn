@@ -10,13 +10,18 @@ export type PublicUser = {
   isPremium: boolean;
 };
 
+export type RegistrationStatus = 'pending' | 'approved' | 'rejected';
+
 export type Registration = {
   telegramId: number;
   fullName: string;
   username: string;
   tgUsername: string | null;
   isPremium: boolean;
+  status: RegistrationStatus;
   acceptedAt: string;
+  acknowledgedAt: string;
+  decidedAt?: string | null;
 };
 
 export type MeResponse = {
@@ -46,14 +51,22 @@ function mockUser(): PublicUser {
   };
 }
 
+function mockStatus(): RegistrationStatus {
+  const value = mockParams().get('status');
+  if (value === 'approved' || value === 'rejected' || value === 'pending') return value;
+  return 'pending';
+}
+
 function mockRegistration(user: PublicUser): Registration {
   return {
     telegramId: user.id,
     fullName: `${user.firstName} ${user.lastName}`.trim() || 'Ada Lovelace',
-    username: user.username || 'ada',
+    username: user.username || '',
     tgUsername: user.username,
     isPremium: true,
+    status: mockStatus(),
     acceptedAt: '2026-11-16T14:20:00.000Z',
+    acknowledgedAt: '2026-11-16T14:20:00.000Z',
   };
 }
 
@@ -75,12 +88,7 @@ export async function fetchMe(): Promise<MeResponse> {
   return (await response.json()) as MeResponse;
 }
 
-export async function submitRegistration(input: {
-  fullName: string;
-  username: string;
-  telegramId: string;
-  termsAccepted: boolean;
-}): Promise<MeResponse> {
+export async function submitRegistration(input: { fullName: string; acknowledged: boolean }): Promise<MeResponse> {
   if (isMockMode()) {
     const user = mockUser();
     if (!user.isPremium) {
@@ -92,23 +100,15 @@ export async function submitRegistration(input: {
         user,
       };
     }
-    if (String(input.telegramId).trim() !== String(user.id)) {
+    if (!input.acknowledged) {
       return {
         ok: false,
-        reason: 'ID_MISMATCH',
-        message:
-          'The Telegram account ID you submitted does not match the account you are signed in with. You must register from the same Telegram account whose ID you submit.',
+        reason: 'ACK_REQUIRED',
+        message: 'Please confirm that you understand and agree before you sign up.',
         user,
       };
     }
-    if (!input.termsAccepted) {
-      return {
-        ok: false,
-        reason: 'TERMS_REQUIRED',
-        message: 'You must read and accept the Terms & Conditions before you can register.',
-        user,
-      };
-    }
+    const now = new Date().toISOString();
     return {
       ok: true,
       registered: true,
@@ -116,10 +116,12 @@ export async function submitRegistration(input: {
       registration: {
         telegramId: user.id,
         fullName: input.fullName,
-        username: input.username.replace(/^@/, ''),
+        username: user.username || '',
         tgUsername: user.username,
         isPremium: true,
-        acceptedAt: new Date().toISOString(),
+        status: 'pending',
+        acceptedAt: now,
+        acknowledgedAt: now,
       },
     };
   }

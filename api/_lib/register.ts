@@ -3,19 +3,18 @@ import {
   MSG_ALREADY_REGISTERED,
   evaluateRegistration,
   normalizeName,
-  normalizeUsername,
-  parseTelegramId,
   publicUser,
   type Registration,
 } from './registration.js';
 import type { RegistrationStore } from './store.js';
+import type { NotifyResult } from './notify.js';
 
 export type RegisterBody = {
   fullName?: string;
-  username?: string;
-  telegramId?: string | number;
-  termsAccepted?: boolean;
+  acknowledged?: boolean;
 };
+
+export type AdminNotifier = (record: Registration) => Promise<NotifyResult>;
 
 export async function lookupRegistration(
   initData: string | null,
@@ -45,6 +44,7 @@ export async function submitRegistration(
   body: RegisterBody,
   store: RegistrationStore,
   now: Date = new Date(),
+  notifyAdmin?: AdminNotifier,
 ) {
   const validated = validateInitData(initData, botToken, Math.floor(now.getTime() / 1000));
   if (!validated.ok) {
@@ -52,24 +52,19 @@ export async function submitRegistration(
   }
 
   const fullName = normalizeName(body.fullName ?? '');
-  const username = normalizeUsername(body.username ?? '');
-  const submittedId = parseTelegramId(body.telegramId);
   const existing = await store.get(validated.user.id);
   const decision = evaluateRegistration({
-    submittedId,
-    fromUserId: validated.user.id,
     isPremiumFlag: validated.user.is_premium,
     alreadyRegistered: Boolean(existing),
-    termsAccepted: body.termsAccepted === true,
     fullName,
-    username,
+    acknowledged: body.acknowledged === true,
   });
 
   if (!decision.allowed) {
     const http =
       decision.reason === 'ALREADY_REGISTERED'
         ? 409
-        : decision.reason === 'NOT_PREMIUM' || decision.reason === 'ID_MISMATCH'
+        : decision.reason === 'NOT_PREMIUM'
           ? 403
           : 400;
     return {
@@ -87,10 +82,13 @@ export async function submitRegistration(
   const record: Registration = {
     telegramId: validated.user.id,
     fullName: fullName as string,
-    username: username as string,
+    username: validated.user.username ?? '',
     tgUsername: validated.user.username ?? null,
     isPremium: true,
+    status: 'pending',
     acceptedAt: now.toISOString(),
+    acknowledgedAt: now.toISOString(),
+    decidedAt: null,
   };
 
   const saved = await store.create(record);
@@ -105,6 +103,14 @@ export async function submitRegistration(
         registration: saved.record,
       },
     };
+  }
+
+  if (notifyAdmin) {
+    try {
+      await notifyAdmin(saved.record);
+    } catch {
+      console.error('admin notify threw');
+    }
   }
 
   return {

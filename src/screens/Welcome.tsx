@@ -1,7 +1,11 @@
 import { useCallback } from 'react';
-import { hapticImpact, useBackButton, useMainButton } from '../telegram';
+import { hapticImpact, openTelegramLink, useBackButton, useMainButton } from '../telegram';
 
 const LOGO = 'https://spinmi.xyz/assets/SpinMiLogo-B_L_TX7M.png';
+
+const COMMUNITY = 'https://t.me/spinmi';
+const NEWS = 'https://t.me/spinminews';
+const PREMIUM = 'https://t.me/premium';
 
 type Props = {
   onContinue: () => void;
@@ -31,15 +35,12 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
         <span className="active" />
         <span />
         <span />
-        <span />
       </div>
       <div className="brand">
         <img className="brand-logo" src={LOGO} alt="SpinMi logo" width={84} height={84} />
         <p className="eyebrow">Rewards program</p>
         <h1>SpinMi Earn</h1>
-        <p className="lede">
-          Sign up now so you&apos;re ready when rewards go live.
-        </p>
+        <p className="lede">Earn rewards with SpinMi.</p>
       </div>
 
       {outsideTelegram && (
@@ -49,38 +50,46 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
       )}
 
       {premiumBlocked && (
-        <div className="error" role="alert">
-          {premiumMessage ||
-            'Telegram Premium is required to join SpinMi Earn. Upgrade this account to Telegram Premium, then open the app again.'}
-        </div>
+        <>
+          <div className="error" role="alert">
+            {premiumMessage ||
+              'Telegram Premium is required to join SpinMi Earn. Upgrade this account to Telegram Premium, then open the app again.'}
+          </div>
+          <div className="card">
+            <p>Stay tuned for more opportunities.</p>
+            <div className="link-actions">
+              <button type="button" className="link-btn" onClick={() => openTelegramLink(COMMUNITY)}>
+                Join SpinMi Community
+              </button>
+              <button type="button" className="link-btn" onClick={() => openTelegramLink(NEWS)}>
+                SpinMi News
+              </button>
+              <button type="button" className="link-btn" onClick={() => openTelegramLink(PREMIUM)}>
+                Get Telegram Premium
+              </button>
+            </div>
+          </div>
+        </>
       )}
 
       <div className="card">
         <h2>What is SpinMi?</h2>
         <p>
           SpinMi is a studio for creating, animating, and rendering animated Telegram
-          emoji and memecoin emoji. Learn more at{' '}
+          emojis and meme coin emojis. Learn more at{' '}
           <a href="https://spinmi.xyz" target="_blank" rel="noreferrer">
             spinmi.xyz
           </a>
-          , or talk to the main bot at @spinmibot.
+          .
         </p>
       </div>
 
       <div className="card">
         <h2>What is SpinMi Earn?</h2>
         <p>
-          This Mini App is the SpinMi Earn rewards program. Earn-task details and
-          rewards are coming soon. For now you can sign up so you&apos;re ready when
-          they go live.
+          This Mini App is the SpinMi Earn rewards program. Rewards are available now
+          and go live instantly once your sign-up is approved.
         </p>
-        <p style={{ marginTop: 10 }}>To join you will need:</p>
-        <ul>
-          <li>A Telegram Premium account</li>
-          <li>To register from the same Telegram account whose ID you submit</li>
-          <li>One account per person</li>
-          <li>To read and accept the Terms &amp; Conditions</li>
-        </ul>
       </div>
     </section>
   );

@@ -3,11 +3,11 @@ import { fetchMe, submitRegistration, type Registration } from './api';
 import { isMockMode, mockParams } from './mockTelegram';
 import { Signup } from './screens/Signup';
 import { Status } from './screens/Status';
-import { Terms } from './screens/Terms';
 import { Welcome } from './screens/Welcome';
+import { WhatYoullDo } from './screens/WhatYoullDo';
 import { bootTelegram, getTelegramUser, hapticNotify } from './telegram';
 
-type Screen = 'loading' | 'welcome' | 'signup' | 'terms' | 'status';
+type Screen = 'loading' | 'welcome' | 'signup' | 'whatyoulldo' | 'status';
 
 type Form = {
   fullName: string;
@@ -18,8 +18,8 @@ type Form = {
 export default function App() {
   const [screen, setScreen] = useState<Screen>('loading');
   const [form, setForm] = useState<Form>({ fullName: '', username: '', telegramId: '' });
-  const [termsAccepted, setTermsAccepted] = useState(false);
   const [registration, setRegistration] = useState<Registration | null>(null);
+  const [acknowledged, setAcknowledged] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [premiumBlocked, setPremiumBlocked] = useState(false);
@@ -29,7 +29,12 @@ export default function App() {
   const initialScreen = useMemo<Screen | null>(() => {
     if (!isMockMode()) return null;
     const requested = mockParams().get('screen');
-    if (requested === 'signup' || requested === 'terms' || requested === 'status' || requested === 'welcome') {
+    if (
+      requested === 'signup' ||
+      requested === 'whatyoulldo' ||
+      requested === 'status' ||
+      requested === 'welcome'
+    ) {
       return requested;
     }
     return 'welcome';
@@ -97,20 +102,18 @@ export default function App() {
     setScreen('signup');
   }, [premiumBlocked]);
 
-  const goTerms = useCallback(() => {
+  const goWhatYoullDo = useCallback(() => {
     setError('');
-    setScreen('terms');
+    setScreen('whatyoulldo');
   }, []);
 
-  const onAccept = useCallback(async () => {
+  const onSubmit = useCallback(async () => {
     setSubmitting(true);
     setError('');
     try {
       const result = await submitRegistration({
         fullName: form.fullName,
-        username: form.username,
-        telegramId: form.telegramId,
-        termsAccepted,
+        acknowledged,
       });
       if (!result.ok || !result.registration) {
         hapticNotify('error');
@@ -119,8 +122,10 @@ export default function App() {
           setPremiumBlocked(true);
           setPremiumMessage(result.message || '');
           setScreen('welcome');
-        } else if (result.reason === 'ID_MISMATCH' || result.reason === 'INVALID_NAME' || result.reason === 'INVALID_USERNAME' || result.reason === 'INVALID_ID') {
+        } else if (result.reason === 'INVALID_NAME') {
           setScreen('signup');
+        } else if (result.reason === 'ACK_REQUIRED') {
+          setScreen('whatyoulldo');
         }
         return;
       }
@@ -133,7 +138,7 @@ export default function App() {
     } finally {
       setSubmitting(false);
     }
-  }, [form, termsAccepted]);
+  }, [form, acknowledged]);
 
   return (
     <main className="app">
@@ -156,18 +161,19 @@ export default function App() {
           form={form}
           onChange={setForm}
           error={error}
+          submitting={submitting}
           onBack={goWelcome}
-          onContinue={goTerms}
+          onContinue={goWhatYoullDo}
         />
       )}
-      {screen === 'terms' && (
-        <Terms
-          accepted={termsAccepted}
-          onAcceptedChange={setTermsAccepted}
+      {screen === 'whatyoulldo' && (
+        <WhatYoullDo
+          acknowledged={acknowledged}
+          onAcknowledgedChange={setAcknowledged}
           error={error}
           submitting={submitting}
           onBack={goSignup}
-          onAccept={() => void onAccept()}
+          onAccept={() => void onSubmit()}
         />
       )}
       {screen === 'status' && registration && <Status registration={registration} />}

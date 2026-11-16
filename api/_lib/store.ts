@@ -1,57 +1,145 @@
-import { get, put } from '@vercel/blob';
-import type { Registration } from './registration.js';
+import { normalizeRegistration, type Registration } from './registration.js';
+import { formatPayoutRef } from './payoutRef.js';
+import {
+  emptyMemberStats,
+  emptyPayoutStats,
+  money,
+  type AdminAction,
+  type AdminStats,
+  type DataStore,
+  type Payout,
+  type PayoutStatus,
+} from './models.js';
+import { databaseUrl } from './db.js';
+import { postgresStore } from './postgresStore.js';
+import { blobStore } from './blobStore.js';
 
-export type RegistrationStore = {
-  get(telegramId: number): Promise<Registration | null>;
-  create(record: Registration): Promise<{ created: boolean; record: Registration }>;
-};
+export type { DataStore } from './models.js';
+export type RegistrationStore = Pick<DataStore, 'get' | 'create' | 'update'>;
+export { emptyMemberStats, emptyPayoutStats } from './models.js';
 
-function pathnameFor(telegramId: number): string {
-  return `registrations/${telegramId}.json`;
+function tallyMembers(rows: Registration[]): AdminStats['members'] {
+  const members = emptyMemberStats();
+  for (const row of rows) {
+    members.total += 1;
+    if (row.status === 'approved') members.approved += 1;
+    else if (row.status === 'rejected') members.rejected += 1;
+    else members.pending += 1;
+  }
+  return members;
 }
 
-async function streamToText(stream: ReadableStream<Uint8Array>): Promise<string> {
-  return await new Response(stream).text();
+function tallyPayouts(rows: Payout[], currency = 'USD'): AdminStats['payouts'] {
+  const payouts = emptyPayoutStats(currency);
+  const sums: Record<PayoutStatus, number> = { pending: 0, approved: 0, paid: 0, declined: 0 };
+  for (const row of rows) {
+    const bucket = payouts[row.status];
+    if (!bucket) continue;
+    bucket.count += 1;
+    sums[row.status] += Number(row.amount) || 0;
+  }
+  for (const key of ['paid', 'pending', 'approved', 'declined'] as const) {
+    payouts[key].amount = money(sums[key]);
+  }
+  return payouts;
 }
 
-export function blobStore(): RegistrationStore {
-  return {
-    async get(telegramId: number) {
-      const result = await get(pathnameFor(telegramId), { access: 'private', useCache: false });
-      if (!result || result.statusCode !== 200) return null;
-      const text = await streamToText(result.stream);
-      return JSON.parse(text) as Registration;
-    },
-    async create(record: Registration) {
-      try {
-        await put(pathnameFor(record.telegramId), JSON.stringify(record), {
-          access: 'private',
-          addRandomSuffix: false,
-          allowOverwrite: false,
-          contentType: 'application/json',
-        });
-        return { created: true, record };
-      } catch (error) {
-        const existing = await this.get(record.telegramId);
-        if (existing) return { created: false, record: existing };
-        throw error;
-      }
-    },
-  };
-}
+export function memoryStore(seed: Iterable<Registration> = []): DataStore {
+  const registrations = new Map<number, Registration>();
+  const payouts = new Map<number, Payout>();
+  const actions: AdminAction[] = [];
+  let payoutSeq = 0;
+  let payoutId = 0;
+  for (const record of seed) registrations.set(record.telegramId, normalizeRegistration(record));
 
-export function memoryStore(seed: Iterable<Registration> = []): RegistrationStore {
-  const map = new Map<number, Registration>();
-  for (const record of seed) map.set(record.telegramId, record);
   return {
     async get(telegramId) {
-      return map.get(telegramId) ?? null;
+      const record = registrations.get(telegramId);
+      return record ? normalizeRegistration(record) : null;
     },
     async create(record) {
-      const existing = map.get(record.telegramId);
+      const existing = registrations.get(record.telegramId);
       if (existing) return { created: false, record: existing };
-      map.set(record.telegramId, record);
-      return { created: true, record };
+      const next = normalizeRegistration(record);
+      registrations.set(record.telegramId, next);
+      return { created: true, record: next };
+    },
+    async update(telegramId, patch) {
+      const existing = registrations.get(telegramId);
+      if (!existing) return null;
+      const next = normalizeRegistration({ ...existing, ...patch, telegramId });
+      registrations.set(telegramId, next);
+      return next;
+    },
+    async listRegistrations() {
+      return [...registrations.values()].map((row) => normalizeRegistration(row));
+    },
+    async createPayout(input) {
+      if (!registrations.has(input.telegramId)) {
+        throw new Error('NOT_FOUND');
+      }
+      payoutSeq += 1;
+      payoutId += 1;
+      const payout: Payout = {
+        id: payoutId,
+        ref: formatPayoutRef(payoutSeq),
+        telegramId: input.telegramId,
+        amount: money(input.amount),
+        currency: (input.currency || 'USD').toUpperCase(),
+        status: 'pending',
+        note: input.note?.trim() || null,
+        createdAt: new Date().toISOString(),
+        decidedAt: null,
+        decidedBy: null,
+      };
+      payouts.set(payout.id, payout);
+      return payout;
+    },
+    async getPayoutById(id) {
+      return payouts.get(id) ?? null;
+    },
+    async getPayoutByRef(ref) {
+      return [...payouts.values()].find((row) => row.ref === ref) ?? null;
+    },
+    async listPayouts() {
+      return [...payouts.values()].sort((a, b) => a.id - b.id);
+    },
+    async updatePayout(id, patch) {
+      const existing = payouts.get(id);
+      if (!existing) return null;
+      const next = { ...existing, ...patch, id, ref: existing.ref };
+      payouts.set(id, next);
+      return next;
+    },
+    async stats() {
+      const list = await this.listPayouts();
+      return {
+        members: tallyMembers([...registrations.values()]),
+        payouts: tallyPayouts(list),
+      };
+    },
+    async logAdminAction(entry) {
+      actions.push(entry);
     },
   };
+}
+
+let cached: DataStore | null = null;
+
+export async function getStore(): Promise<DataStore> {
+  if (cached) return cached;
+  if (databaseUrl()) {
+    cached = postgresStore();
+    return cached;
+  }
+  if ((process.env.BLOB_READ_WRITE_TOKEN || '').trim()) {
+    cached = blobStore();
+    return cached;
+  }
+  cached = memoryStore();
+  return cached;
+}
+
+export function resetStoreCache(): void {
+  cached = null;
 }

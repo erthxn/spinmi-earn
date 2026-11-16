@@ -11,15 +11,13 @@ type Props = {
   form: Form;
   onChange: (form: Form) => void;
   error?: string;
+  submitting?: boolean;
   onBack: () => void;
   onContinue: () => void;
 };
 
-export function Signup({ form, onChange, error, onBack, onContinue }: Props) {
-  const canContinue =
-    form.fullName.trim().length >= 2 &&
-    form.username.trim().replace(/^@/, '').length >= 2 &&
-    form.telegramId.trim().length >= 5;
+export function Signup({ form, onChange, error, submitting, onBack, onContinue }: Props) {
+  const canContinue = form.fullName.trim().length >= 2 && !submitting;
 
   const handleContinue = useCallback(() => {
     if (!canContinue) {
@@ -49,14 +47,10 @@ export function Signup({ form, onChange, error, onBack, onContinue }: Props) {
         <span />
         <span className="active" />
         <span />
-        <span />
       </div>
       <div className="brand">
         <p className="eyebrow">Step 2 of 3</p>
         <h1>Your details</h1>
-        <p className="lede">
-          Use the Telegram account you are signed in with. The account ID must match this chat.
-        </p>
       </div>
       <div className="card">
         {error && (
@@ -80,8 +74,9 @@ export function Signup({ form, onChange, error, onBack, onContinue }: Props) {
             id="username"
             autoComplete="username"
             value={form.username}
-            onChange={(e) => onChange({ ...form, username: e.target.value })}
-            placeholder="@username"
+            readOnly
+            aria-readonly="true"
+            placeholder="No username"
           />
         </div>
         <div className="field">
@@ -90,13 +85,13 @@ export function Signup({ form, onChange, error, onBack, onContinue }: Props) {
             id="telegramId"
             inputMode="numeric"
             value={form.telegramId}
-            onChange={(e) => onChange({ ...form, telegramId: e.target.value })}
+            readOnly
+            aria-readonly="true"
             placeholder="Your numeric Telegram ID"
           />
         </div>
         <p className="muted">
-          This must be the ID of the account you have open right now. You can look it
-          up with @userinfobot if you need to confirm it.
+          You can look it up with @userinfobot if you need to confirm it.
         </p>
       </div>
     </section>

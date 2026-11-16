@@ -122,6 +122,7 @@ export function installMockTelegram(): void {
       ready() {},
       expand() {},
       close() {},
+      openTelegramLink(url: string) { window.open(url, '_blank'); },
       setHeaderColor() {},
       setBackgroundColor() {},
       MainButton,

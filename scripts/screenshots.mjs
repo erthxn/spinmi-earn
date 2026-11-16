@@ -13,8 +13,8 @@ const base = `http://127.0.0.1:${port}`;
 const screens = [
   { name: '01-welcome', path: '/?mock=1&screen=welcome' },
   { name: '02-signup', path: '/?mock=1&screen=signup' },
-  { name: '03-terms', path: '/?mock=1&screen=terms' },
-  { name: '04-status', path: '/?mock=1&screen=status&registered=1' },
+  { name: '03-what-youll-do', path: '/?mock=1&screen=whatyoulldo' },
+  { name: '04-status', path: '/?mock=1&screen=status&registered=1&status=pending' },
 ];
 
 function waitForServer() {
@@ -56,9 +56,6 @@ try {
     await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     await page.goto(base + screen.path, { waitUntil: 'networkidle0', timeout: 30000 });
     await page.waitForSelector('main.app', { timeout: 10000 });
-    if (screen.name === '03-terms') {
-      await page.waitForSelector('.terms-scroll');
-    }
     const file = resolve(outDir, `${screen.name}.png`);
     await page.screenshot({ path: file, type: 'png' });
     paths.push(file);

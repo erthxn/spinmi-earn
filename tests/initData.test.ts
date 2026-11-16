@@ -6,14 +6,12 @@ import {
   computeInitDataHash,
   validateInitData,
 } from '../api/_lib/initData.js';
-import {
-  MSG_ALREADY_REGISTERED,
-  MSG_ID_MISMATCH,
-  MSG_NOT_PREMIUM,
-  MSG_TERMS_REQUIRED,
-} from '../api/_lib/registration.js';
+import { MSG_ACK_REQUIRED, MSG_ALREADY_REGISTERED, MSG_NOT_PREMIUM } from '../api/_lib/registration.js';
 import { memoryStore } from '../api/_lib/store.js';
 import { lookupRegistration, submitRegistration } from '../api/_lib/register.js';
+import { decideRegistration } from '../api/_lib/decide.js';
+import { ADMIN_CHAT_ID, signAdminRequest, verifyAdminRequest } from '../api/_lib/adminAuth.js';
+import { formatAdminSignupMessage } from '../api/_lib/notify.js';
 
 const TEST_TOKEN = '123456789:TEST_TOKEN_DO_NOT_USE';
 const USER_ID = 424242424;
@@ -23,17 +21,21 @@ type UserOpts = {
   id?: number;
   is_premium?: boolean;
   first_name?: string;
-  username?: string;
+  last_name?: string;
+  username?: string | null;
 };
 
 function signedInitData(user: UserOpts = {}, extra: Record<string, string> = {}, authDate = NOW): string {
-  const payload = {
+  const payload: Record<string, unknown> = {
     id: user.id ?? USER_ID,
     first_name: user.first_name ?? 'Ada',
-    username: user.username ?? 'ada',
     language_code: 'en',
-    ...(user.is_premium === true ? { is_premium: true } : {}),
   };
+  if (user.last_name) payload.last_name = user.last_name;
+  if (user.username !== null && (user.username || user.username === undefined)) {
+    payload.username = user.username ?? 'ada';
+  }
+  if (user.is_premium === true) payload.is_premium = true;
   const fields: Record<string, string> = {
     user: JSON.stringify(payload),
     auth_date: String(authDate),
@@ -92,12 +94,7 @@ describe('initData validation', () => {
 });
 
 describe('registration API rules', () => {
-  const body = {
-    fullName: 'Ada Lovelace',
-    username: 'ada',
-    telegramId: USER_ID,
-    termsAccepted: true,
-  };
+  const body = { fullName: 'Ada Lovelace', acknowledged: true };
 
   it('rejects unsigned requests', async () => {
     const result = await lookupRegistration(null, TEST_TOKEN, memoryStore(), NOW);
@@ -113,43 +110,74 @@ describe('registration API rules', () => {
     expect(result.body).toMatchObject({ ok: false, reason: 'NOT_PREMIUM', message: MSG_NOT_PREMIUM });
   });
 
-  it('rejects a submitted ID that does not match initData user.id', async () => {
-    const initData = signedInitData({ is_premium: true });
+  it('uses initData user id and username even if the client sends different values', async () => {
+    const store = memoryStore();
+    const initData = signedInitData({ is_premium: true, username: 'ada' });
     const result = await submitRegistration(
       initData,
       TEST_TOKEN,
-      { ...body, telegramId: USER_ID + 1 },
-      memoryStore(),
+      { fullName: 'Ada Lovelace', acknowledged: true } as { fullName: string; acknowledged: boolean },
+      store,
       new Date(NOW * 1000),
     );
-    expect(result.http).toBe(403);
-    expect(result.body).toMatchObject({ ok: false, reason: 'ID_MISMATCH', message: MSG_ID_MISMATCH });
+    expect(result.http).toBe(201);
+    expect(result.body.ok).toBe(true);
+    if ('registration' in result.body) {
+      expect(result.body.registration?.telegramId).toBe(USER_ID);
+      expect(result.body.registration?.username).toBe('ada');
+      expect(result.body.registration?.status).toBe('pending');
+    }
   });
 
-  it('rejects registration when terms were not accepted', async () => {
+  it('allows registration when the Telegram username is empty', async () => {
+    const initData = signedInitData({ is_premium: true, username: null });
+    const result = await submitRegistration(initData, TEST_TOKEN, body, memoryStore(), new Date(NOW * 1000));
+    expect(result.http).toBe(201);
+    if ('registration' in result.body) {
+      expect(result.body.registration?.username).toBe('');
+      expect(result.body.registration?.tgUsername).toBeNull();
+      expect(result.body.registration?.status).toBe('pending');
+    }
+  });
+
+  it('rejects registration when the acknowledgement is missing', async () => {
     const initData = signedInitData({ is_premium: true });
     const result = await submitRegistration(
       initData,
       TEST_TOKEN,
-      { ...body, termsAccepted: false },
+      { fullName: 'Ada Lovelace', acknowledged: false },
       memoryStore(),
       new Date(NOW * 1000),
     );
     expect(result.http).toBe(400);
-    expect(result.body).toMatchObject({ ok: false, reason: 'TERMS_REQUIRED', message: MSG_TERMS_REQUIRED });
+    expect(result.body).toMatchObject({ ok: false, reason: 'ACK_REQUIRED', message: MSG_ACK_REQUIRED });
   });
 
-  it('registers a valid premium user once, then rejects a duplicate', async () => {
+    it('registers a valid premium user as pending, then rejects a duplicate', async () => {
     const store = memoryStore();
     const initData = signedInitData({ is_premium: true });
-    const first = await submitRegistration(initData, TEST_TOKEN, body, store, new Date(NOW * 1000));
+    const notifications: number[] = [];
+    const first = await submitRegistration(
+      initData,
+      TEST_TOKEN,
+      body,
+      store,
+      new Date(NOW * 1000),
+      async (record) => {
+        notifications.push(record.telegramId);
+        return { notified: true };
+      },
+    );
     expect(first.http).toBe(201);
     expect(first.body.ok).toBe(true);
     if ('registration' in first.body) {
       expect(first.body.registration?.telegramId).toBe(USER_ID);
       expect(first.body.registration?.fullName).toBe('Ada Lovelace');
       expect(first.body.registration?.username).toBe('ada');
+      expect(first.body.registration?.status).toBe('pending');
+      expect(first.body.registration?.acknowledgedAt).toBe(new Date(NOW * 1000).toISOString());
     }
+    expect(notifications).toEqual([USER_ID]);
 
     const second = await submitRegistration(initData, TEST_TOKEN, body, store, new Date(NOW * 1000));
     expect(second.http).toBe(409);
@@ -162,5 +190,105 @@ describe('registration API rules', () => {
     const me = await lookupRegistration(initData, TEST_TOKEN, store, NOW);
     expect(me.http).toBe(200);
     expect(me.body).toMatchObject({ ok: true, registered: true });
+  });
+
+  it('formats an admin notification without leaking a token', () => {
+    const text = formatAdminSignupMessage({
+      telegramId: USER_ID,
+      fullName: 'Ada Lovelace',
+      username: 'ada',
+      tgUsername: 'ada',
+      isPremium: true,
+      status: 'pending',
+      acceptedAt: '2026-11-16T15:05:00.000Z',
+      acknowledgedAt: '2026-11-16T15:05:00.000Z',
+    });
+    expect(text).toContain('New SpinMi Earn sign-up');
+    expect(text).toContain('Ada Lovelace');
+    expect(text).toContain('@ada');
+    expect(text).toContain(String(USER_ID));
+    expect(text).toContain('Premium: Yes');
+    expect(text.toLowerCase()).not.toContain('token');
+  });
+});
+
+describe('admin HMAC and decide', () => {
+  it('accepts a valid HMAC and rejects a bad or stale one', () => {
+    const timestamp = String(NOW);
+    const signature = signAdminRequest(TEST_TOKEN, timestamp, ADMIN_CHAT_ID, USER_ID, 'approve');
+    expect(
+      verifyAdminRequest({
+        botToken: TEST_TOKEN,
+        timestamp,
+        signature,
+        adminId: ADMIN_CHAT_ID,
+        telegramId: USER_ID,
+        decision: 'approve',
+        nowSeconds: NOW,
+      }).ok,
+    ).toBe(true);
+
+    expect(
+      verifyAdminRequest({
+        botToken: TEST_TOKEN,
+        timestamp,
+        signature: '00' + signature.slice(2),
+        adminId: ADMIN_CHAT_ID,
+        telegramId: USER_ID,
+        decision: 'approve',
+        nowSeconds: NOW,
+      }),
+    ).toMatchObject({ ok: false, reason: 'UNAUTHORIZED' });
+
+    expect(
+      verifyAdminRequest({
+        botToken: TEST_TOKEN,
+        timestamp: String(NOW - 10 * 60),
+        signature: signAdminRequest(TEST_TOKEN, String(NOW - 10 * 60), ADMIN_CHAT_ID, USER_ID, 'approve'),
+        adminId: ADMIN_CHAT_ID,
+        telegramId: USER_ID,
+        decision: 'approve',
+        nowSeconds: NOW,
+      }),
+    ).toMatchObject({ ok: false, reason: 'UNAUTHORIZED' });
+  });
+
+  it('approves and rejects pending sign-ups, and only accepts the admin id', async () => {
+    const store = memoryStore();
+    const initData = signedInitData({ is_premium: true });
+    const created = await submitRegistration(initData, TEST_TOKEN, { fullName: 'Ada Lovelace', acknowledged: true }, store, new Date(NOW * 1000));
+    expect(created.http).toBe(201);
+
+    const forbidden = await decideRegistration(
+      { telegramId: USER_ID, decision: 'approve', adminId: 1 },
+      store,
+      new Date(NOW * 1000),
+    );
+    expect(forbidden.http).toBe(403);
+
+    const approved = await decideRegistration(
+      { telegramId: USER_ID, decision: 'approve', adminId: ADMIN_CHAT_ID },
+      store,
+      new Date(NOW * 1000),
+    );
+    expect(approved.http).toBe(200);
+    expect(approved.body.ok).toBe(true);
+    if ('registration' in approved.body) {
+      expect(approved.body.registration?.status).toBe('approved');
+    }
+
+    const again = await decideRegistration(
+      { telegramId: USER_ID, decision: 'approve', adminId: ADMIN_CHAT_ID },
+      store,
+      new Date(NOW * 1000),
+    );
+    expect(again.http).toBe(200);
+
+    const conflict = await decideRegistration(
+      { telegramId: USER_ID, decision: 'reject', adminId: ADMIN_CHAT_ID },
+      store,
+      new Date(NOW * 1000),
+    );
+    expect(conflict.http).toBe(409);
   });
 });

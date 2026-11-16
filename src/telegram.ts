@@ -87,3 +87,16 @@ export function useBackButton(options: { visible: boolean; onClick: () => void }
     };
   }, [visible, onClick]);
 }
+
+export function openTelegramLink(url: string): void {
+  const webApp = getWebApp();
+  try {
+    if (webApp && typeof webApp.openTelegramLink === 'function') {
+      webApp.openTelegramLink(url);
+      return;
+    }
+  } catch {
+    /* fall through */
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
+}

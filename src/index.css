@@ -58,7 +58,7 @@ a {
 .app {
   min-height: 100vh;
   min-height: 100dvh;
-  padding: calc(16px + var(--tg-safe-top)) 20px calc(24px + var(--tg-safe-bottom) + 96px);
+  padding: calc(16px + var(--tg-safe-top)) 20px calc(32px + var(--tg-safe-bottom) + 120px);
   display: flex;
   flex-direction: column;
   max-width: 430px;
@@ -89,7 +89,7 @@ a {
   font-weight: 400;
   letter-spacing: -0.03em;
   margin: 0;
-  font-size: 1.85rem;
+  font-size: 2.1rem;
   line-height: 1.05;
   color: var(--ink);
 }
@@ -112,13 +112,11 @@ a {
 }
 
 .card {
-  background: rgba(255, 242, 228, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: var(--cream);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   border-radius: var(--radius);
   padding: 16px 16px;
   box-shadow: var(--shadow);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
 }
 
 .card + .card,
@@ -391,4 +389,74 @@ a {
 
 #mock-telegram-chrome button[data-main]:disabled {
   opacity: 0.45;
+}
+
+.field input[readonly] {
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--ink);
+  cursor: default;
+  box-shadow: none;
+}
+
+.field input[readonly]:focus {
+  border-color: rgba(16, 48, 45, 0.12);
+  box-shadow: none;
+}
+
+.callout {
+  margin-top: 12px !important;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--white);
+  font-weight: 600;
+}
+
+.status-pill {
+  display: inline-block;
+  margin-top: 10px;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.status-pill.pending {
+  background: rgba(74, 154, 146, 0.18);
+  color: var(--teal-dark);
+}
+
+.status-pill.approved {
+  background: rgba(29, 106, 79, 0.12);
+  color: var(--ok);
+}
+
+.status-pill.rejected {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.link-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.link-btn {
+  appearance: none;
+  border: 1.5px solid var(--teal);
+  background: var(--white);
+  color: var(--ink);
+  border-radius: 14px;
+  padding: 13px 14px;
+  width: 100%;
+  font-weight: 650;
+  font-size: 0.98rem;
+  text-align: center;
+}
+
+.link-btn:active {
+  background: rgba(74, 154, 146, 0.12);
 }

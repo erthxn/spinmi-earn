@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import type { Registration } from '../api';
+import type { Registration, RegistrationStatus } from '../api';
 import { hapticImpact, useBackButton, useMainButton } from '../telegram';
 
 const LOGO = 'https://spinmi.xyz/assets/SpinMiLogo-B_L_TX7M.png';
@@ -19,6 +19,28 @@ function formatDate(iso: string): string {
   }).format(date);
 }
 
+function heading(status: RegistrationStatus): { eyebrow: string; title: string; lede: string } {
+  if (status === 'approved') {
+    return {
+      eyebrow: "You're in",
+      title: "You're approved.",
+      lede: 'Rewards are live.',
+    };
+  }
+  if (status === 'rejected') {
+    return {
+      eyebrow: 'SpinMi Earn',
+      title: 'Sign-up not approved.',
+      lede: 'Your SpinMi Earn sign-up was not approved.',
+    };
+  }
+  return {
+    eyebrow: 'SpinMi Earn',
+    title: 'Sign-up received.',
+    lede: 'Your sign-up is pending approval. Rewards go live instantly once you are approved.',
+  };
+}
+
 export function Status({ registration, onClose }: Props) {
   const handleClose = useCallback(() => {
     hapticImpact('light');
@@ -34,19 +56,25 @@ export function Status({ registration, onClose }: Props) {
   });
   useBackButton({ visible: false, onClick: () => undefined });
 
+  const status = registration.status ?? 'pending';
+  const copy = heading(status);
+  const username = registration.username || registration.tgUsername;
+
   return (
     <section>
       <div className="steps" aria-hidden="true">
-        <span />
         <span />
         <span />
         <span className="active" />
       </div>
       <div className="brand">
         <img className="brand-logo" src={LOGO} alt="SpinMi logo" width={84} height={84} />
-        <p className="eyebrow">You&apos;re in</p>
-        <h1>You&apos;re registered.</h1>
-        <p className="lede">Your SpinMi Earn profile is saved.</p>
+        <p className="eyebrow">{copy.eyebrow}</p>
+        <h1>{copy.title}</h1>
+        <p className="lede">{copy.lede}</p>
+        <span className={`status-pill ${status}`}>
+          {status === 'approved' ? 'Approved' : status === 'rejected' ? 'Rejected' : 'Pending'}
+        </span>
       </div>
       <div className="card">
         <h2>Your registration</h2>
@@ -57,24 +85,23 @@ export function Status({ registration, onClose }: Props) {
           </li>
           <li>
             <span>Username</span>
-            <strong>@{registration.username}</strong>
+            <strong>{username ? `@${username.replace(/^@/, '')}` : 'Not set'}</strong>
           </li>
           <li>
             <span>Telegram ID</span>
             <strong>{registration.telegramId}</strong>
           </li>
           <li>
-            <span>Accepted</span>
+            <span>Submitted</span>
             <strong>{formatDate(registration.acceptedAt)} WAT</strong>
           </li>
+          {registration.decidedAt && status !== 'pending' && (
+            <li>
+              <span>Decided</span>
+              <strong>{formatDate(registration.decidedAt)} WAT</strong>
+            </li>
+          )}
         </ul>
-        <div className="coming-soon">
-          <strong>Earning tasks coming soon</strong>
-          <p className="muted">
-            Reward types, amounts, and how to earn will be announced here and on official SpinMi
-            channels.
-          </p>
-        </div>
       </div>
     </section>
   );
