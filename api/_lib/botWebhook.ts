@@ -11,7 +11,7 @@ import { formatAdminPayoutMessage } from './notify.js';
  *  lived on a machine that pauses while idle, so taps arrived minutes late). */
 
 export const APP_URL = 'https://spinmi-earn.vercel.app';
-export const BALANCE_LABEL = 'Spin Me bots balance';
+export const BALANCE_LABEL = 'SpinMi bots balance';
 
 export type Tg = (method: string, body: Record<string, unknown>) => Promise<{ ok: boolean; result?: any; description?: string }>;
 
@@ -57,13 +57,15 @@ export function welcomeKeyboard(premium: boolean) {
   return {
     inline_keyboard: [
       [{ text: 'Open SpinMi Earn', web_app: { url: APP_URL } }],
-      [{ text: 'Video guide to navigate', url: 'https://t.me/spinmiguide/4' }, { text: 'Video sample here', url: 'https://t.me/spinmiguide/5' }],
-      [{ text: 'Learn more: spinmi.xyz', url: 'https://spinmi.xyz' }],
       ...(premium ? [] : [[{ text: 'Get Telegram Premium', url: 'https://t.me/getpremium' }]]),
       [{ text: 'Join SpinMi Community', url: 'https://t.me/spinmicommunity' }, { text: 'SpinMi News', url: 'https://t.me/spinminews' }],
     ],
   };
 }
+
+/** Banner: static URL first, then Telegram's cached file_id while this instance is warm. */
+export const WELCOME_PHOTO_URL = `${APP_URL}/welcome.jpg`;
+let welcomePhotoFileId: string | null = null;
 
 export const NOT_PREMIUM =
   'Telegram Premium is required to join SpinMi Earn. Please upgrade this account to Telegram Premium, then send /start again.';
@@ -348,7 +350,12 @@ async function onMessage(ctx: Ctx, message: any) {
   if (cmd === '/start') {
     // Instant: no store or upload work before replying.
     const premium = Boolean(from.is_premium);
-    await say(ctx, chat.id, welcomeText(premium), { reply_markup: welcomeKeyboard(premium) });
+    const caption = welcomeText(premium);
+    const reply_markup = welcomeKeyboard(premium);
+    const r = await ctx.tg('sendPhoto', { chat_id: chat.id, photo: welcomePhotoFileId || WELCOME_PHOTO_URL, caption, parse_mode: 'HTML', reply_markup });
+    const sizes = r.ok ? r.result?.photo : null;
+    if (Array.isArray(sizes) && sizes.length) welcomePhotoFileId = sizes[sizes.length - 1].file_id;
+    else if (!r.ok) await say(ctx, chat.id, caption, { reply_markup });
     return;
   }
   if (cmd === '/status') {

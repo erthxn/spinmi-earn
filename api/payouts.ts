@@ -40,8 +40,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       note: typeof body.note === 'string' ? body.note : undefined,
       creationLink: typeof body.creationLink === 'string' ? body.creationLink : undefined,
       groupLink: typeof body.groupLink === 'string' ? body.groupLink : undefined,
-      coinName: typeof body.coinName === 'string' ? body.coinName : undefined,
-      dexLink: typeof body.dexLink === 'string' ? body.dexLink : undefined,
     },
     store,
     new Date(),

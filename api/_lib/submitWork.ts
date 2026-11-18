@@ -5,11 +5,8 @@ import { findTask, PLACEHOLDER_TASKS, type EarnTask } from './tasks.js';
 import {
   allocateTag,
   isTelegramMessageLink,
-  lookupMarketCap,
-  MIN_MARKET_CAP_USD,
   normalizeCreationLink,
   normalizeGroupLink,
-  type JsonFetcher,
 } from './spinTask.js';
 
 export const MSG_NOT_APPROVED = 'Your SpinMi Earn sign-up must be approved before you can submit work.';
@@ -19,8 +16,6 @@ export const MSG_NOT_REGISTERED = 'No registration was found for this Telegram a
 
 export const MSG_CREATION_LINK = 'Paste the Spin emoji link from @spinmibot.';
 export const MSG_GROUP_LINK = 'Paste the link to the buybot message in the group that shows your Spin emoji (e.g. t.me/group/12345).';
-export const MSG_COIN_NAME = 'Enter the coin name (1 to 40 characters).';
-export const MSG_DEX = 'Paste the DexScreener link or contract address of the coin.';
 export const MSG_DUP_GROUP = 'A Spin emoji for this group was already submitted. Copied or duplicate groups do not count.';
 export const MSG_DUP_CREATION = 'This Spin emoji link was already submitted. Copied or duplicate links do not count.';
 
@@ -32,11 +27,9 @@ export type SubmitWorkBody = {
   groupLink?: string;
   /** Link to the buybot message in the group that shows the Spin emoji (proof it was added). */
   buybotLink?: string;
-  coinName?: string;
-  dexLink?: string;
 };
 
-export type SubmitOptions = { fetcher?: JsonFetcher };
+export type SubmitOptions = Record<string, never>;
 
 function fail(http: 400 | 409, reason: string, message: string, extra: Record<string, unknown> = {}) {
   return { http, body: { ok: false, reason, message, ...extra } };
@@ -125,27 +118,13 @@ export async function submitMemberWork(
   if (task.kind === 'spin-emoji') {
     const creationRaw = (body.creationLink ?? body.proof ?? '').trim();
     const groupRaw = (body.buybotLink ?? body.groupLink ?? '').trim();
-    const coinName = (body.coinName ?? '').trim();
-    const dexRaw = (body.dexLink ?? '').trim();
     const creationKey = creationRaw.length <= 500 ? normalizeCreationLink(creationRaw) : null;
     if (!creationKey) return fail(400, 'INVALID_CREATION_LINK', MSG_CREATION_LINK);
     const groupKey = groupRaw.length <= 300 && isTelegramMessageLink(groupRaw) ? normalizeGroupLink(groupRaw) : null;
     if (!groupKey) return fail(400, 'INVALID_GROUP_LINK', MSG_GROUP_LINK);
-    if (coinName.length < 1 || coinName.length > 40) return fail(400, 'INVALID_COIN_NAME', MSG_COIN_NAME);
-    if (!dexRaw || dexRaw.length > 300) return fail(400, 'INVALID_DEX', MSG_DEX);
 
     if (await store.hasLink(`group:${groupKey}`)) return fail(409, 'DUPLICATE_GROUP_LINK', MSG_DUP_GROUP);
     if (await store.hasLink(`creation:${creationKey}`)) return fail(409, 'DUPLICATE_CREATION_LINK', MSG_DUP_CREATION);
-
-    const cap = await lookupMarketCap(dexRaw, options.fetcher);
-    if (cap.checked && cap.marketCapUsd < MIN_MARKET_CAP_USD) {
-      return fail(
-        400,
-        'MARKET_CAP_TOO_LOW',
-        `This coin's market cap is about ${cap.marketCapUsd.toLocaleString('en-US')} USD. It must be 20,000 USD or more when you submit.`,
-        { marketCapUsd: cap.marketCapUsd },
-      );
-    }
 
     if (!member.tag) {
       const tag = await allocateTag(member, (t, id) => store.claimTag(t, id));
@@ -162,21 +141,13 @@ export async function submitMemberWork(
 
     proof = creationRaw;
     details = {
-      coinName,
       creationLink: creationRaw,
       creationKey,
       groupLink: groupKey,
       buybotLink: groupRaw,
       groupKey,
-      dexInput: dexRaw,
       tag: memberForNotify.tag ?? null,
-      marketCapChecked: cap.checked,
-      marketCapUsd: cap.checked ? cap.marketCapUsd : null,
-      marketCapPairUrl: cap.checked ? cap.pairUrl : null,
-      marketCapChain: cap.checked ? cap.chainId : null,
-      marketCapSymbol: cap.checked ? cap.symbol : null,
-      marketCapError: cap.checked ? null : cap.error,
-      marketCapCheckedAt: now.toISOString(),
+      submittedAt: now.toISOString(),
     };
   } else if (proof.length < 1 || proof.length > 2000) {
     return { http: 400 as const, body: { ok: false, reason: 'INVALID_PROOF', message: MSG_INVALID_PROOF } };

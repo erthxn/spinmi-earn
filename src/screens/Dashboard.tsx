@@ -10,7 +10,7 @@ import { hapticImpact, hapticNotify, useBackButton, useNativeBottomButtonsHidden
 import { formatUtc } from '../time';
 import { PLACEHOLDER_TASKS, type EarnTask } from '../tasks';
 import { Receipt } from './Receipt';
-import { HowItWorks, SpinTaskRules, SpinTaskSteps, TagChip } from '../spinGuide';
+import { HowItWorks, SpinTaskRules, TagChip } from '../spinGuide';
 
 export type DashboardTab = 'tasks' | 'payouts' | 'help' | 'profile';
 
@@ -107,7 +107,7 @@ export function MemberCard({ registration }: { registration: Registration }) {
         <TagChip tag={registration.tag} />
       </div>
       <div>
-        <span>Spin Me bots balance</span>
+        <span>SpinMi bots balance</span>
         <strong>{registration.downloadCoins ?? 0} download coins</strong>
       </div>
     </div>
@@ -128,8 +128,6 @@ function TasksTab({
   const [proof, setProof] = useState('');
   const [creationLink, setCreationLink] = useState('');
   const [groupLink, setGroupLink] = useState('');
-  const [coinName, setCoinName] = useState('');
-  const [dexLink, setDexLink] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -138,7 +136,7 @@ function TasksTab({
   const selected = useMemo(() => tasks.find((task) => task.id === selectedId) ?? null, [tasks, selectedId]);
   const isSpin = selected?.kind === 'spin-emoji';
   const ready = isSpin
-    ? Boolean(creationLink.trim() && groupLink.trim() && coinName.trim() && dexLink.trim())
+    ? Boolean(creationLink.trim() && groupLink.trim())
     : Boolean(proof.trim());
   const canSubmit = Boolean(selected && ready && !submitting);
 
@@ -153,7 +151,7 @@ function TasksTab({
     try {
       const result = await submitWork(
         isSpin
-          ? { taskId: selected.id, creationLink, buybotLink: groupLink, coinName, dexLink, note }
+          ? { taskId: selected.id, creationLink, buybotLink: groupLink, note }
           : { taskId: selected.id, proof, note },
       );
       if (!result.ok || !result.payout) {
@@ -166,8 +164,6 @@ function TasksTab({
       setProof('');
       setCreationLink('');
       setGroupLink('');
-      setCoinName('');
-      setDexLink('');
       setNote('');
       await onSubmitted();
     } catch {
@@ -176,7 +172,7 @@ function TasksTab({
     } finally {
       setSubmitting(false);
     }
-  }, [selected, ready, isSpin, creationLink, groupLink, coinName, dexLink, proof, note, onSubmitted]);
+  }, [selected, ready, isSpin, creationLink, groupLink, proof, note, onSubmitted]);
 
   return (
     <div className="dash-panel">
@@ -200,8 +196,6 @@ function TasksTab({
       ))}
       {selected && isSpin && (
         <div className="card">
-          <h2>How to do it</h2>
-          <SpinTaskSteps tag={registration.tag} />
           <h2>Rules</h2>
           <SpinTaskRules />
           <button type="button" className="link-btn guide-link" onClick={onHelp}>
@@ -213,7 +207,7 @@ function TasksTab({
         <div className="card submit-card">
           <h2>{isSpin ? 'Submit your Spin emoji' : 'Submit proof'}</h2>
           <p className="muted">
-            For <strong>{selected.title}</strong> ({selected.amount} {selected.currency}).
+            For <strong>{selected.title}</strong> ({selected.amount} {selected.currency}{isSpin ? ' per emoji' : ''}).
           </p>
           {error && (
             <div className="error" role="alert">
@@ -246,26 +240,12 @@ function TasksTab({
                   value={creationLink}
                   onChange={(e) => setCreationLink(e.target.value)}
                   required
-                  placeholder="Paste your Spin emoji link from @spinmibot"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="coinName">Coin name</label>
-                <input id="coinName" value={coinName} onChange={(e) => setCoinName(e.target.value)} placeholder="e.g. PEPE" />
-              </div>
-              <div className="field">
-                <label htmlFor="dexLink">DexScreener link or contract address</label>
-                <input
-                  id="dexLink"
-                  inputMode="url"
-                  value={dexLink}
-                  onChange={(e) => setDexLink(e.target.value)}
-                  placeholder="dexscreener.com/solana/…"
+                  placeholder="Paste your Spin emoji link from Telegram"
                 />
               </div>
               <p className="muted small-print">
-                Your emoji must include your tag <TagChip tag={registration.tag} /> and the coin name. Market cap must
-                be 20,000 USD or more right now.
+                Your emoji must include your tag <TagChip tag={registration.tag} /> and the coin name. The coin must
+                have a market cap of 20,000 USD or more.
               </p>
             </>
           ) : (

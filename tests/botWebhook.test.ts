@@ -54,21 +54,22 @@ describe('telegram webhook', () => {
     expect(r?.status).toBe('approved');
     expect(r?.downloadCoins).toBe(150);
     const dm = calls.find((c) => c.body.chat_id === 42);
-    expect(dm?.body.text).toBe('You are approved.\n\n150 download coins added to your <b>Spin Me bots balance</b>.\n\nStart earning.');
+    expect(dm?.body.text).toBe('You are approved.\n\n150 download coins added to your <b>SpinMi bots balance</b>.\n\nStart earning.');
   });
 
-  it('/start replies with one fast message and the right buttons', async () => {
+  it('/start sends the banner with the short caption and only the four kept buttons', async () => {
     const { calls, ctx } = setup();
     await handleUpdate(ctx, { message: { text: '/start', chat: { id: 5, type: 'private' }, from: { id: 5, is_premium: true } } });
     expect(calls).toHaveLength(1);
-    expect(calls[0].body.text).toContain("You're eligible to start earning.");
-    expect(calls[0].body.text).not.toContain('How you earn');
-    const kb = JSON.stringify(calls[0].body.reply_markup);
-    expect(kb).toContain('https://spinmi-earn.vercel.app');
-    expect(kb).toContain('https://t.me/spinmiguide/4');
-    expect(kb).toContain('https://t.me/spinmiguide/5');
+    expect(calls[0].method).toBe('sendPhoto');
+    expect(calls[0].body.photo).toBe('https://spinmi-earn.vercel.app/welcome.jpg');
+    expect(calls[0].body.caption).toContain("You're eligible to start earning.");
+    expect(calls[0].body.caption).not.toContain('How you earn');
+    const labels = calls[0].body.reply_markup.inline_keyboard.flat().map((b: { text: string }) => b.text);
+    expect(labels).toEqual(['Open SpinMi Earn', 'Join SpinMi Community', 'SpinMi News']);
+    expect(JSON.stringify(calls[0].body.reply_markup)).toContain('https://spinmi-earn.vercel.app');
     expect(welcomeText(false)).toContain('Please upgrade this account to Telegram Premium');
-    expect(JSON.stringify(welcomeKeyboard(false))).toContain('https://t.me/getpremium');
+    expect(welcomeKeyboard(false).inline_keyboard.flat().map((b) => b.text)).toEqual(['Open SpinMi Earn', 'Get Telegram Premium', 'Join SpinMi Community', 'SpinMi News']);
   });
 
   it('detects buybot message links', () => {

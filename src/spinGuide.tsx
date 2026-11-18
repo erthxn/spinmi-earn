@@ -42,7 +42,7 @@ export function SpinTaskSteps({ tag }: { tag?: string | null }) {
       </li>
       <li>
         <strong>Submit.</strong> Once the buybot shows your emoji, paste the buybot message link (proof), your
-        Spin emoji link, the coin name and the DexScreener link below.
+        Spin emoji link and an optional note in the Tasks tab.
       </li>
     </ol>
   );
@@ -52,10 +52,10 @@ export function SpinTaskRules() {
   return (
     <ul className="guide-rules">
       <li>Pay: 1.99 USD per successful submission. Only successful work that is not farmed is paid.</li>
-      <li>The coin must have a market cap of 20,000 USD or more when you submit. We check it on DexScreener.</li>
+      <li>The coin must have a market cap of 20,000 USD or more when you submit.</li>
       <li>Your tag and the coin name must be in the emoji. Missing tag = reward declined.</li>
       <li>Each group counts once. Duplicate or copied buybot message (group) or Spin emoji links are rejected.</li>
-      <li>You pay nothing. SpinMi adds download coins to your Spin Me bots balance.</li>
+      <li>You pay nothing. SpinMi adds download coins to your SpinMi bots balance.</li>
     </ul>
   );
 }
@@ -67,7 +67,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Do I have to pay for anything?',
-    a: 'No. When you are approved, SpinMi adds download coins to your Spin Me bots balance, so creating Spin emojis costs you nothing.',
+    a: 'No. When you are approved, SpinMi adds download coins to your SpinMi bots balance, so creating Spin emojis costs you nothing.',
   },
   {
     q: 'What is my tag and why does it matter?',

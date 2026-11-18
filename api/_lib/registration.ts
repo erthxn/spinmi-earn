@@ -55,7 +55,7 @@ export type Registration = {
   tonAddressFriendly?: string;
   /** Unique member tag, e.g. TREN. Assigned on approval. */
   tag?: string | null;
-  /** Download coins credited to the member's Spin Me bots balance. */
+  /** Download coins credited to the member's SpinMi bots balance. */
   downloadCoins?: number;
   /** Optional admin reason sent with a decline. */
   decisionReason?: string | null;

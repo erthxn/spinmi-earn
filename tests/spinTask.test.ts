@@ -128,18 +128,17 @@ describe('spin emoji submissions', () => {
     taskId: SPIN_TASK_ID,
     creationLink: 'https://t.me/addemoji/spin_pepe_tren',
     buybotLink: 'https://t.me/pepecoin/1234',
-    coinName: 'PEPE',
-    dexLink: 'https://dexscreener.com/solana/abc',
   };
   const at = new Date(NOW * 1000);
 
-  it('accepts, records market cap and tag, then rejects duplicate group links from anyone', async () => {
+  it('accepts with just the two links, records the tag, then rejects duplicate group links from anyone', async () => {
     const store = memoryStore([reg(1, 'trenching', 'approved'), reg(2, 'other', 'approved')]);
-    const first = await submitMemberWork(initData(1, 'trenching'), TOKEN, body, store, at, undefined, undefined, { fetcher: richCap });
+    const first = await submitMemberWork(initData(1, 'trenching'), TOKEN, body, store, at);
     expect(first.http).toBe(201);
     const payout = (first.body as { payout: { amount: string; details: Record<string, unknown> } }).payout;
     expect(payout.amount).toBe('1.99');
-    expect(payout.details.marketCapUsd).toBe(54321);
+    expect(payout.details.buybotLink).toBe('https://t.me/pepecoin/1234');
+    expect(payout.details.coinName).toBeUndefined();
     expect(payout.details.tag).toBe('TREN');
 
     const copy = await submitMemberWork(
@@ -148,9 +147,6 @@ describe('spin emoji submissions', () => {
       { ...body, creationLink: 'https://t.me/addemoji/other_one', buybotLink: 'telegram.me/PEPECOIN/55' },
       store,
       at,
-      undefined,
-      undefined,
-      { fetcher: richCap },
     );
     expect(copy.http).toBe(409);
     expect(copy.body.reason).toBe('DUPLICATE_GROUP_LINK');
@@ -161,32 +157,21 @@ describe('spin emoji submissions', () => {
       { ...body, buybotLink: 'https://t.me/dogecoin/77' },
       store,
       at,
-      undefined,
-      undefined,
-      { fetcher: richCap },
     );
     expect(sameCreation.body.reason).toBe('DUPLICATE_CREATION_LINK');
     // The failed attempt must not burn the dogecoin group link.
     expect(await store.hasLink('group:t.me/dogecoin')).toBe(false);
   });
 
-  it('rejects coins under 20K market cap', async () => {
+  it('requires a buybot message link, not just a group link', async () => {
     const store = memoryStore([reg(1, 'trenching', 'approved')]);
-    const r = await submitMemberWork(initData(1, 'trenching'), TOKEN, body, store, at, undefined, undefined, { fetcher: poorCap });
-    expect(r.body.reason).toBe('MARKET_CAP_TOO_LOW');
-    expect(await store.hasLink('group:t.me/pepecoin')).toBe(false);
-  });
-
-  it('accepts for admin review when DexScreener is unreachable', async () => {
-    const store = memoryStore([reg(1, 'trenching', 'approved')]);
-    const r = await submitMemberWork(initData(1, 'trenching'), TOKEN, body, store, at, undefined, undefined, { fetcher: downCap });
-    expect(r.http).toBe(201);
-    expect((r.body as { payout: { details: Record<string, unknown> } }).payout.details.marketCapChecked).toBe(false);
+    const r = await submitMemberWork(initData(1, 'trenching'), TOKEN, { ...body, buybotLink: 'https://t.me/pepecoin' }, store, at);
+    expect(r.body.reason).toBe('INVALID_GROUP_LINK');
   });
 
   it('stores a payout decline reason', async () => {
     const store = memoryStore([reg(1, 'trenching', 'approved')]);
-    const r = await submitMemberWork(initData(1, 'trenching'), TOKEN, body, store, at, undefined, undefined, { fetcher: richCap });
+    const r = await submitMemberWork(initData(1, 'trenching'), TOKEN, body, store, at);
     const id = (r.body as { payout: { id: number } }).payout.id;
     const d = await decidePayout(store, { adminId: ADMIN_CHAT_ID, payoutId: id, decision: 'decline', reason: 'Tag missing' });
     expect((d.body as { payout: { decisionReason: string } }).payout.decisionReason).toBe('Tag missing');
@@ -194,7 +179,7 @@ describe('spin emoji submissions', () => {
 
   it('wipes everything', async () => {
     const store = memoryStore([reg(1, 'trenching', 'approved')]);
-    await submitMemberWork(initData(1, 'trenching'), TOKEN, body, store, at, undefined, undefined, { fetcher: richCap });
+    await submitMemberWork(initData(1, 'trenching'), TOKEN, body, store, at);
     const counts = await store.wipeAll();
     expect(counts.registrations).toBe(1);
     expect(await store.listRegistrations()).toHaveLength(0);

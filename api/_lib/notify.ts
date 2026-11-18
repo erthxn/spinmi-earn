@@ -100,15 +100,9 @@ export function formatAdminPayoutMessage(payout: Payout, member: Registration): 
   if (member.tag) lines.push(`Member tag: <code>${escapeHtml(member.tag)}</code>`);
   if (payout.details) {
     const d = payout.details;
-    lines.push(`Coin: ${escapeHtml(String(d.coinName ?? '—'))}`);
     lines.push(`Buybot message (proof): ${escapeHtml(String(d.buybotLink ?? d.groupLink ?? '—'))}`);
     if (d.buybotLink) lines.push(`Group: ${escapeHtml(String(d.groupLink ?? '—'))}`);
-    lines.push(`DexScreener / contract: ${escapeHtml(String(d.dexInput ?? '—'))}`);
-    lines.push(d.marketCapChecked
-      ? `Market cap at submission: ${escapeHtml(String(d.marketCapUsd))} USD`
-      : 'Market cap unverified — admin must confirm 20,000+ USD at submission.');
-    lines.push(`Checked: ${escapeHtml(String(d.marketCapCheckedAt ?? '—'))}`);
-    lines.push('Approve only after verifying the emoji contains the member tag + coin name and the group adopted it. Missing tag = decline. No farming.');
+    lines.push('Approve only after verifying the coin has a 20,000+ USD market cap, the emoji contains the member tag + coin name, and the buybot shows it. Missing tag = decline. No farming.');
   }
   if (payout.proof) lines.push(`${payout.details ? 'Spin emoji link' : 'Proof'}: ${escapeHtml(payout.proof)}`);
   if (payout.note) lines.push(`Note: ${escapeHtml(payout.note)}`);

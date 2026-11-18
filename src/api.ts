@@ -315,8 +315,6 @@ export type SubmitWorkInput = {
   creationLink?: string;
   groupLink?: string;
   buybotLink?: string;
-  coinName?: string;
-  dexLink?: string;
 };
 
 export async function submitWork(input: SubmitWorkInput): Promise<PayoutsResponse> {
@@ -340,7 +338,7 @@ export async function submitWork(input: SubmitWorkInput): Promise<PayoutsRespons
       taskId: task.id,
       taskTitle: task.title,
       proof,
-      details: { coinName: input.coinName, buybotLink: input.buybotLink ?? input.groupLink, dexInput: input.dexLink },
+      details: { buybotLink: input.buybotLink ?? input.groupLink },
       createdAt: new Date().toISOString(),
       decidedAt: null,
     };
