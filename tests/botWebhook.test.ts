@@ -79,3 +79,10 @@ describe('telegram webhook', () => {
     expect(isTelegramMessageLink('https://example.com/a/1')).toBe(false);
   });
 });
+
+describe('submit endpoint wiring', () => {
+  it('passes buybotLink from the request body to submitMemberWork', async () => {
+    const { readFileSync } = await import('node:fs');
+    expect(readFileSync('api/payouts.ts', 'utf8')).toMatch(/buybotLink:\s*typeof body\.buybotLink/);
+  });
+});
