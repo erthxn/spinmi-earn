@@ -15,7 +15,7 @@ export const MSG_INVALID_PROOF = 'Add a link or a short description of the work.
 export const MSG_NOT_REGISTERED = 'No registration was found for this Telegram account.';
 
 export const MSG_CREATION_LINK = 'Paste the Spin emoji link from @spinmibot.';
-export const MSG_GROUP_LINK = 'Paste the link to the buybot message in the group that shows your Spin emoji (e.g. t.me/group/12345).';
+export const MSG_GROUP_LINK = 'Paste the link to the buybot message in the group that shows your Spin emoji (e.g. t.me/c/4227694911/55053).';
 export const MSG_DUP_GROUP = 'A Spin emoji for this group was already submitted. Copied or duplicate groups do not count.';
 export const MSG_DUP_CREATION = 'This Spin emoji link was already submitted. Copied or duplicate links do not count.';
 

@@ -86,3 +86,41 @@ describe('submit endpoint wiring', () => {
     expect(readFileSync('api/payouts.ts', 'utf8')).toMatch(/buybotLink:\s*typeof body\.buybotLink/);
   });
 });
+
+describe('private-group buybot links', () => {
+  it('accepts t.me/c links with or without scheme, topic or telegram.me', async () => {
+    const { normalizeGroupLink } = await import('../api/_lib/spinTask.js');
+    for (const link of [
+      'https://t.me/c/4227694911/55053',
+      't.me/c/4227694911/55053',
+      'telegram.me/c/4227694911/55053',
+      'https://t.me/c/4227694911/12/55053',
+      'http://www.t.me/c/4227694911/55053?single',
+      'https://t.me/pepecoin/1234',
+    ]) {
+      expect(isTelegramMessageLink(link), link).toBe(true);
+    }
+    expect(normalizeGroupLink('telegram.me/c/4227694911/55053')).toBe('t.me/c/4227694911');
+    expect(isTelegramMessageLink('https://t.me/c/4227694911')).toBe(false);
+    expect(isTelegramMessageLink('t.me/c/4227694911/abc')).toBe(false);
+  });
+
+  it('treats the same private chat + message as a duplicate', async () => {
+    const { submitMemberWork } = await import('../api/_lib/submitWork.js');
+    const { computeInitDataHash } = await import('../api/_lib/initData.js');
+    const TOKEN = '123:abc';
+    const now = new Date();
+    const initData = (id: number) => {
+      const p = new URLSearchParams({ auth_date: String(Math.floor(now.getTime() / 1000)), user: JSON.stringify({ id, first_name: 'A', username: `u${id}`, is_premium: true }) });
+      const dcs = [...p.entries()].sort(([x], [y]) => x.localeCompare(y)).map(([k, v]) => `${k}=${v}`).join('\n');
+      p.set('hash', computeInitDataHash(TOKEN, dcs));
+      return p.toString();
+    };
+    const store = memoryStore([{ ...reg(1), status: 'approved' }, { ...reg(2), username: 'bob', tgUsername: 'bob', status: 'approved' }]);
+    const base = { taskId: 'spin-emoji-buybot' };
+    const a = await submitMemberWork(initData(1), TOKEN, { ...base, buybotLink: 'https://t.me/c/4227694911/55053', creationLink: 'https://t.me/addemoji/one' }, store, now);
+    expect(a.http).toBe(201);
+    const b = await submitMemberWork(initData(2), TOKEN, { ...base, buybotLink: 'telegram.me/c/4227694911/55053', creationLink: 'https://t.me/addemoji/two' }, store, now);
+    expect(b.body.reason).toBe('DUPLICATE_GROUP_LINK');
+  });
+});

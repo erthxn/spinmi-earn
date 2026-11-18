@@ -229,7 +229,7 @@ function TasksTab({
                   required
                   value={groupLink}
                   onChange={(e) => setGroupLink(e.target.value)}
-                  placeholder="t.me/coincommunity/12345"
+                  placeholder="t.me/c/4227694911/55053"
                 />
               </div>
               <div className="field">
