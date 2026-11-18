@@ -127,7 +127,7 @@ describe('spin emoji submissions', () => {
   const body = {
     taskId: SPIN_TASK_ID,
     creationLink: 'https://t.me/addemoji/spin_pepe_tren',
-    groupLink: 'https://t.me/pepecoin',
+    buybotLink: 'https://t.me/pepecoin/1234',
     coinName: 'PEPE',
     dexLink: 'https://dexscreener.com/solana/abc',
   };
@@ -145,7 +145,7 @@ describe('spin emoji submissions', () => {
     const copy = await submitMemberWork(
       initData(2, 'other'),
       TOKEN,
-      { ...body, creationLink: 'https://t.me/addemoji/other_one', groupLink: 'telegram.me/PEPECOIN/55' },
+      { ...body, creationLink: 'https://t.me/addemoji/other_one', buybotLink: 'telegram.me/PEPECOIN/55' },
       store,
       at,
       undefined,
@@ -158,7 +158,7 @@ describe('spin emoji submissions', () => {
     const sameCreation = await submitMemberWork(
       initData(2, 'other'),
       TOKEN,
-      { ...body, groupLink: 'https://t.me/dogecoin' },
+      { ...body, buybotLink: 'https://t.me/dogecoin/77' },
       store,
       at,
       undefined,

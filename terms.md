@@ -30,7 +30,7 @@ This information is used solely to run the SpinMi Earn program (identity checks,
 
 SpinMi Earn is a rewards program for the SpinMi community. SpinMi lets people create, animate, and render animated Telegram emoji and memecoin emoji.
 
-Earn-task details, reward types, amounts, and schedules are **coming soon** and may be announced in this bot or on official SpinMi channels. **Rewards are discretionary.** SpinMi may change, pause, delay, or end any part of the program, including rewards, at any time, without notice and without obligation to pay or credit a particular amount.
+Earn-task details, reward types, amounts, and schedules are shown in the SpinMi Earn app and may be updated in this bot, the app, or official SpinMi channels. **Rewards are discretionary.** SpinMi may change, pause, delay, or end any part of the program, including rewards, at any time, without notice and without obligation to pay or credit a particular amount.
 
 ## 4. Conduct
 

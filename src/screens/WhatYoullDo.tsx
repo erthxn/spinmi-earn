@@ -66,11 +66,12 @@ export function WhatYoullDo({
           for a meme coin Telegram community (20K+ USD market cap) whose buybot has no animated emoji yet.
         </p>
         <p>
-          Share it with the group admin so they add it to their buybot, then submit the creation link in the app.
+          Share it with the group admin so they add it to their buybot. Then submit two links in the app: the{' '}
+          <strong>buybot message link</strong> in the group that shows your Spin emoji (proof it was added), and
+          your <strong>Spin emoji link</strong>.
         </p>
         <p>
-          Include your tag and the coin name in the emoji. You earn <strong>1.99 USD</strong> per successful emoji
-          that is not farmed.
+          You earn <strong>1.99 USD</strong> per successful emoji that is not farmed.
         </p>
         <p className="callout">
           Pay is instant but manual: each payout is approved first, then paid.

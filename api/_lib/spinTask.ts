@@ -86,6 +86,17 @@ export function normalizeGroupLink(input: string): string | null {
   return `t.me/${first}`;
 }
 
+/** True for a link to a specific message in a group, e.g. t.me/group/123 or t.me/c/123456/789. */
+export function isTelegramMessageLink(input: string): boolean {
+  const url = toUrl(input);
+  if (!url || !TELEGRAM_HOSTS.has(cleanHost(url))) return false;
+  const parts = url.pathname.split('/').filter(Boolean);
+  if (parts[0] === 's') parts.shift();
+  if (!parts.length) return false;
+  const rest = parts[0].toLowerCase() === 'c' ? parts.slice(2) : parts.slice(1);
+  return rest.length >= 1 && rest.length <= 2 && rest.every((p) => /^\d+$/.test(p));
+}
+
 /** Normalized creation link: lowercase host, no scheme, www, query, hash or trailing slash. */
 export function normalizeCreationLink(input: string): string | null {
   const url = toUrl(input);

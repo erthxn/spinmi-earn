@@ -101,7 +101,8 @@ export function formatAdminPayoutMessage(payout: Payout, member: Registration): 
   if (payout.details) {
     const d = payout.details;
     lines.push(`Coin: ${escapeHtml(String(d.coinName ?? '—'))}`);
-    lines.push(`Group: ${escapeHtml(String(d.groupLink ?? '—'))}`);
+    lines.push(`Buybot message (proof): ${escapeHtml(String(d.buybotLink ?? d.groupLink ?? '—'))}`);
+    if (d.buybotLink) lines.push(`Group: ${escapeHtml(String(d.groupLink ?? '—'))}`);
     lines.push(`DexScreener / contract: ${escapeHtml(String(d.dexInput ?? '—'))}`);
     lines.push(d.marketCapChecked
       ? `Market cap at submission: ${escapeHtml(String(d.marketCapUsd))} USD`
@@ -109,7 +110,7 @@ export function formatAdminPayoutMessage(payout: Payout, member: Registration): 
     lines.push(`Checked: ${escapeHtml(String(d.marketCapCheckedAt ?? '—'))}`);
     lines.push('Approve only after verifying the emoji contains the member tag + coin name and the group adopted it. Missing tag = decline. No farming.');
   }
-  if (payout.proof) lines.push(`${payout.details ? 'Creation link' : 'Proof'}: ${escapeHtml(payout.proof)}`);
+  if (payout.proof) lines.push(`${payout.details ? 'Spin emoji link' : 'Proof'}: ${escapeHtml(payout.proof)}`);
   if (payout.note) lines.push(`Note: ${escapeHtml(payout.note)}`);
   lines.push(...formatTonLines(member));
   lines.push(`Time: ${escapeHtml(formatUtc(payout.createdAt))}`);

@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authorizeAdmin } from '../_lib/adminHttp.js';
-import { send } from '../_lib/http.js';
-import { createPayout } from '../_lib/payouts.js';
-import { getStore } from '../_lib/store.js';
+import { authorizeAdmin } from '../../_lib/adminHttp.js';
+import { send } from '../../_lib/http.js';
+import { createPayout } from '../../_lib/payouts.js';
+import { getStore } from '../../_lib/store.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') {

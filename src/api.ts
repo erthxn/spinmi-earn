@@ -314,6 +314,7 @@ export type SubmitWorkInput = {
   note?: string;
   creationLink?: string;
   groupLink?: string;
+  buybotLink?: string;
   coinName?: string;
   dexLink?: string;
 };
@@ -324,7 +325,8 @@ export async function submitWork(input: SubmitWorkInput): Promise<PayoutsRespons
     const task = findTask(input.taskId, PLACEHOLDER_TASKS);
     const proof = (input.creationLink ?? input.proof ?? '').trim();
     if (!task) return { ok: false, reason: 'INVALID_TASK', message: 'Choose a task from the list.' };
-    if (!proof) return { ok: false, reason: 'INVALID_CREATION_LINK', message: 'Paste the Spin emoji creation link from @spinmibot.' };
+    if (!proof) return { ok: false, reason: 'INVALID_CREATION_LINK', message: 'Paste the Spin emoji link from @spinmibot.' };
+    if (!(input.buybotLink ?? input.groupLink ?? '').trim()) return { ok: false, reason: 'INVALID_GROUP_LINK', message: 'Paste the buybot message link that shows your Spin emoji.' };
     const rows = mockPayoutStore(user.id);
     const id = rows.length + 1;
     const payout: Payout = {
@@ -338,7 +340,7 @@ export async function submitWork(input: SubmitWorkInput): Promise<PayoutsRespons
       taskId: task.id,
       taskTitle: task.title,
       proof,
-      details: { coinName: input.coinName, groupLink: input.groupLink, dexInput: input.dexLink },
+      details: { coinName: input.coinName, buybotLink: input.buybotLink ?? input.groupLink, dexInput: input.dexLink },
       createdAt: new Date().toISOString(),
       decidedAt: null,
     };

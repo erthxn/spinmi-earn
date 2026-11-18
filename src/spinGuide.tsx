@@ -41,8 +41,8 @@ export function SpinTaskSteps({ tag }: { tag?: string | null }) {
         to add it to their buybot.
       </li>
       <li>
-        <strong>Submit.</strong> Paste the creation link, the group link, the coin name and the DexScreener link
-        below.
+        <strong>Submit.</strong> Once the buybot shows your emoji, paste the buybot message link (proof), your
+        Spin emoji link, the coin name and the DexScreener link below.
       </li>
     </ol>
   );
@@ -54,7 +54,7 @@ export function SpinTaskRules() {
       <li>Pay: 1.99 USD per successful submission. Only successful work that is not farmed is paid.</li>
       <li>The coin must have a market cap of 20,000 USD or more when you submit. We check it on DexScreener.</li>
       <li>Your tag and the coin name must be in the emoji. Missing tag = reward declined.</li>
-      <li>Each group counts once. Duplicate or copied group or creation links are rejected.</li>
+      <li>Each group counts once. Duplicate or copied buybot message (group) or Spin emoji links are rejected.</li>
       <li>You pay nothing. SpinMi adds download coins to your Spin Me bots balance.</li>
     </ul>
   );
@@ -83,7 +83,7 @@ const FAQ: { q: string; a: string }[] = [
   },
   {
     q: 'Why was my submission rejected?',
-    a: 'Common reasons: the group or creation link was already submitted, the market cap was under 20,000 USD, the tag or coin name was missing, or the work looked farmed. The admin may send you a reason.',
+    a: 'Common reasons: the group or Spin emoji link was already submitted, the market cap was under 20,000 USD, the tag or coin name was missing, or the work looked farmed. The admin may send you a reason.',
   },
   {
     q: 'How do I get paid?',

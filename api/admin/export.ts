@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authorizeAdmin } from '../_lib/adminHttp.js';
 import { payoutsCsv, registrationsCsv } from '../_lib/csv.js';
-import { send } from '../_lib/http.js';
+import { readJsonBody, send } from '../_lib/http.js';
 import { getStore } from '../_lib/store.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -13,8 +13,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     send(res, 405, { ok: false, reason: 'METHOD_NOT_ALLOWED', message: 'Use POST.' });
     return;
   }
-  const kindPreview = authorizeAdmin(req, 0, 'export-registrations');
-  const kind = kindPreview.ok && kindPreview.body.kind === 'payouts' ? 'payouts' : 'registrations';
+  // Pick the kind from the (unsigned) body first, then verify the signature for that exact action.
+  const kind = readJsonBody(req).kind === 'payouts' ? 'payouts' : 'registrations';
   const action = kind === 'payouts' ? 'export-payouts' : 'export-registrations';
   const auth = authorizeAdmin(req, 0, action);
   if (!auth.ok) {

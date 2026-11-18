@@ -153,7 +153,7 @@ function TasksTab({
     try {
       const result = await submitWork(
         isSpin
-          ? { taskId: selected.id, creationLink, groupLink, coinName, dexLink, note }
+          ? { taskId: selected.id, creationLink, buybotLink: groupLink, coinName, dexLink, note }
           : { taskId: selected.id, proof, note },
       );
       if (!result.ok || !result.payout) {
@@ -228,23 +228,25 @@ function TasksTab({
           {isSpin ? (
             <>
               <div className="field">
-                <label htmlFor="creationLink">Creation link (from @spinmibot)</label>
+                <label htmlFor="groupLink">Buybot message link (proof)</label>
+                <input
+                  id="groupLink"
+                  inputMode="url"
+                  required
+                  value={groupLink}
+                  onChange={(e) => setGroupLink(e.target.value)}
+                  placeholder="t.me/coincommunity/12345"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="creationLink">Spin emoji link</label>
                 <input
                   id="creationLink"
                   inputMode="url"
                   value={creationLink}
                   onChange={(e) => setCreationLink(e.target.value)}
-                  placeholder="Paste the Spin emoji creation link"
-                />
-              </div>
-              <div className="field">
-                <label htmlFor="groupLink">Telegram group link</label>
-                <input
-                  id="groupLink"
-                  inputMode="url"
-                  value={groupLink}
-                  onChange={(e) => setGroupLink(e.target.value)}
-                  placeholder="t.me/coincommunity"
+                  required
+                  placeholder="Paste your Spin emoji link from @spinmibot"
                 />
               </div>
               <div className="field">

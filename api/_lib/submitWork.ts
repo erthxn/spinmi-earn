@@ -4,7 +4,7 @@ import { publicUser, type Registration } from './registration.js';
 import { findTask, PLACEHOLDER_TASKS, type EarnTask } from './tasks.js';
 import {
   allocateTag,
-  isTelegramLink,
+  isTelegramMessageLink,
   lookupMarketCap,
   MIN_MARKET_CAP_USD,
   normalizeCreationLink,
@@ -17,12 +17,12 @@ export const MSG_INVALID_TASK = 'Choose a task from the list.';
 export const MSG_INVALID_PROOF = 'Add a link or a short description of the work.';
 export const MSG_NOT_REGISTERED = 'No registration was found for this Telegram account.';
 
-export const MSG_CREATION_LINK = 'Paste the Spin emoji creation link from @spinmibot.';
-export const MSG_GROUP_LINK = 'Paste the Telegram group link of the meme coin community (t.me/…).';
+export const MSG_CREATION_LINK = 'Paste the Spin emoji link from @spinmibot.';
+export const MSG_GROUP_LINK = 'Paste the link to the buybot message in the group that shows your Spin emoji (e.g. t.me/group/12345).';
 export const MSG_COIN_NAME = 'Enter the coin name (1 to 40 characters).';
 export const MSG_DEX = 'Paste the DexScreener link or contract address of the coin.';
-export const MSG_DUP_GROUP = 'This group link was already submitted. Copied or duplicate group links do not count.';
-export const MSG_DUP_CREATION = 'This creation link was already submitted. Copied or duplicate links do not count.';
+export const MSG_DUP_GROUP = 'A Spin emoji for this group was already submitted. Copied or duplicate groups do not count.';
+export const MSG_DUP_CREATION = 'This Spin emoji link was already submitted. Copied or duplicate links do not count.';
 
 export type SubmitWorkBody = {
   taskId?: string;
@@ -30,6 +30,8 @@ export type SubmitWorkBody = {
   note?: string;
   creationLink?: string;
   groupLink?: string;
+  /** Link to the buybot message in the group that shows the Spin emoji (proof it was added). */
+  buybotLink?: string;
   coinName?: string;
   dexLink?: string;
 };
@@ -122,12 +124,12 @@ export async function submitMemberWork(
 
   if (task.kind === 'spin-emoji') {
     const creationRaw = (body.creationLink ?? body.proof ?? '').trim();
-    const groupRaw = (body.groupLink ?? '').trim();
+    const groupRaw = (body.buybotLink ?? body.groupLink ?? '').trim();
     const coinName = (body.coinName ?? '').trim();
     const dexRaw = (body.dexLink ?? '').trim();
     const creationKey = creationRaw.length <= 500 ? normalizeCreationLink(creationRaw) : null;
     if (!creationKey) return fail(400, 'INVALID_CREATION_LINK', MSG_CREATION_LINK);
-    const groupKey = groupRaw.length <= 300 && isTelegramLink(groupRaw) ? normalizeGroupLink(groupRaw) : null;
+    const groupKey = groupRaw.length <= 300 && isTelegramMessageLink(groupRaw) ? normalizeGroupLink(groupRaw) : null;
     if (!groupKey) return fail(400, 'INVALID_GROUP_LINK', MSG_GROUP_LINK);
     if (coinName.length < 1 || coinName.length > 40) return fail(400, 'INVALID_COIN_NAME', MSG_COIN_NAME);
     if (!dexRaw || dexRaw.length > 300) return fail(400, 'INVALID_DEX', MSG_DEX);
@@ -163,7 +165,8 @@ export async function submitMemberWork(
       coinName,
       creationLink: creationRaw,
       creationKey,
-      groupLink: groupRaw,
+      groupLink: groupKey,
+      buybotLink: groupRaw,
       groupKey,
       dexInput: dexRaw,
       tag: memberForNotify.tag ?? null,

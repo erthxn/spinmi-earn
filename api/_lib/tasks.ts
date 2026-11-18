@@ -15,7 +15,7 @@ export const PLACEHOLDER_TASKS: EarnTask[] = [
     id: 'spin-emoji-buybot',
     title: 'Create a Spin emoji for a meme coin community',
     description:
-      'Make a Spin emoji with @spinmibot for a meme coin Telegram community whose buybot does not have an animated emoji yet, then paste the creation link. Coin must have a market cap of 20K+ USD when you submit.',
+      'Make a Spin emoji with @spinmibot for a meme coin Telegram community whose buybot does not have an animated emoji yet, then submit the buybot message link (proof) and your Spin emoji link. Coin must have a market cap of 20K+ USD when you submit.',
     amount: '1.99',
     currency: 'USD',
     kind: 'spin-emoji',

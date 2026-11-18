@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { ADMIN_CHAT_ID } from '../api/_lib/adminAuth.js';
+import { handleUpdate, memoryPendingStore, welcomeKeyboard, welcomeText } from '../api/_lib/botWebhook.js';
+import { isTelegramMessageLink } from '../api/_lib/spinTask.js';
+import { memoryStore } from '../api/_lib/store.js';
+import type { Registration } from '../api/_lib/registration.js';
+
+function reg(id: number): Registration {
+  return { telegramId: id, fullName: 'Ada', username: 'ada', tgUsername: 'ada', isPremium: true, status: 'pending',
+    acceptedAt: '2026-11-18T10:00:00.000Z', acknowledgedAt: '2026-11-18T10:00:00.000Z', tonInput: '', tonAddress: '' } as Registration;
+}
+
+function setup() {
+  const calls: { method: string; body: any }[] = [];
+  const tg = async (method: string, body: Record<string, unknown>) => { calls.push({ method, body }); return { ok: true, result: {} }; };
+  const store = memoryStore([reg(42)]);
+  const ctx = { tg, store, pending: memoryPendingStore(), token: 'x' };
+  return { calls, store, ctx };
+}
+const tap = (data: string) => ({ callback_query: { id: 'q1', data, from: { id: ADMIN_CHAT_ID }, message: { message_id: 9, chat: { id: ADMIN_CHAT_ID, type: 'private' }, text: 'New sign-up' } } });
+const say = (text: string) => ({ message: { text, chat: { id: ADMIN_CHAT_ID, type: 'private' }, from: { id: ADMIN_CHAT_ID } } });
+
+describe('telegram webhook', () => {
+  it('answers the callback first, then prompts for a reject reason; Skip rejects and notifies the user', async () => {
+    const { calls, store, ctx } = setup();
+    await handleUpdate(ctx, tap('earn:no:42'));
+    expect(calls[0].method).toBe('answerCallbackQuery');
+    expect(calls[1].body.text).toContain('Rejecting');
+    expect(JSON.stringify(calls[1].body.reply_markup)).toContain('adm:skip');
+    calls.length = 0;
+    await handleUpdate(ctx, tap('adm:skip'));
+    expect(calls[0].method).toBe('answerCallbackQuery');
+    expect((await store.get(42))?.status).toBe('rejected');
+    expect(calls.some((c) => c.body.chat_id === 42 && /not approved/.test(c.body.text))).toBe(true);
+  });
+
+  it('reject with a typed reason forwards it', async () => {
+    const { calls, store, ctx } = setup();
+    await handleUpdate(ctx, tap('earn:no:42'));
+    await handleUpdate(ctx, say('Account too new'));
+    expect((await store.get(42))?.decisionReason).toBe('Account too new');
+    expect(calls.some((c) => c.body.chat_id === 42 && /Reason: Account too new/.test(c.body.text))).toBe(true);
+  });
+
+  it('approve asks for coins, then approves with the exact DM', async () => {
+    const { calls, store, ctx } = setup();
+    await handleUpdate(ctx, tap('earn:ok:42'));
+    expect(calls[0].method).toBe('answerCallbackQuery');
+    expect(calls[1].body.text).toContain('download coins');
+    await handleUpdate(ctx, say('abc'));
+    expect((await store.get(42))?.status).toBe('pending');
+    await handleUpdate(ctx, say('150'));
+    const r = await store.get(42);
+    expect(r?.status).toBe('approved');
+    expect(r?.downloadCoins).toBe(150);
+    const dm = calls.find((c) => c.body.chat_id === 42);
+    expect(dm?.body.text).toBe('You are approved.\n\n150 download coins added to your <b>Spin Me bots balance</b>.\n\nStart earning.');
+  });
+
+  it('/start replies with one fast message and the right buttons', async () => {
+    const { calls, ctx } = setup();
+    await handleUpdate(ctx, { message: { text: '/start', chat: { id: 5, type: 'private' }, from: { id: 5, is_premium: true } } });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].body.text).toContain("You're eligible to start earning.");
+    expect(calls[0].body.text).not.toContain('How you earn');
+    const kb = JSON.stringify(calls[0].body.reply_markup);
+    expect(kb).toContain('https://spinmi-earn.vercel.app');
+    expect(kb).toContain('https://t.me/spinmiguide/4');
+    expect(kb).toContain('https://t.me/spinmiguide/5');
+    expect(welcomeText(false)).toContain('Please upgrade this account to Telegram Premium');
+    expect(JSON.stringify(welcomeKeyboard(false))).toContain('https://t.me/getpremium');
+  });
+
+  it('detects buybot message links', () => {
+    expect(isTelegramMessageLink('https://t.me/pepecoin/1234')).toBe(true);
+    expect(isTelegramMessageLink('t.me/c/123456/789')).toBe(true);
+    expect(isTelegramMessageLink('https://t.me/pepecoin')).toBe(false);
+    expect(isTelegramMessageLink('https://example.com/a/1')).toBe(false);
+  });
+});
