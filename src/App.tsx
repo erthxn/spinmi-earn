@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchMe, submitRegistration, type Registration } from './api';
 import { isMockMode, mockParams } from './mockTelegram';
+import { BrandLogo } from './BrandLogo';
 import { Dashboard, type DashboardTab } from './screens/Dashboard';
 import { Signup } from './screens/Signup';
 import { Status } from './screens/Status';
@@ -155,6 +156,7 @@ export default function App() {
     <main className={screen === 'dashboard' ? 'app has-tabs' : 'app has-action-bar'}>
       {screen === 'loading' && (
         <section className="fallback">
+          <BrandLogo />
           <p className="eyebrow">SpinMi Earn</p>
           <h1>Loading…</h1>
         </section>
