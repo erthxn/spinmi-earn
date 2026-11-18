@@ -10,8 +10,9 @@ import { hapticImpact, hapticNotify, useBackButton, useNativeBottomButtonsHidden
 import { formatUtc } from '../time';
 import { PLACEHOLDER_TASKS, type EarnTask } from '../tasks';
 import { Receipt } from './Receipt';
+import { HowItWorks, SpinTaskRules, SpinTaskSteps, TagChip } from '../spinGuide';
 
-export type DashboardTab = 'tasks' | 'payouts' | 'profile';
+export type DashboardTab = 'tasks' | 'payouts' | 'help' | 'profile';
 
 type Props = {
   registration: Registration;
@@ -20,7 +21,7 @@ type Props = {
 };
 
 function isTab(value: string | null | undefined): value is DashboardTab {
-  return value === 'tasks' || value === 'payouts' || value === 'profile';
+  return value === 'tasks' || value === 'payouts' || value === 'help' || value === 'profile';
 }
 
 export function Dashboard({ registration, initialTab = 'tasks', onWalletUpdated }: Props) {
@@ -57,6 +58,8 @@ export function Dashboard({ registration, initialTab = 'tasks', onWalletUpdated 
     <section className="dashboard">
       {tab === 'tasks' && (
         <TasksTab
+          registration={registration}
+          onHelp={() => switchTab('help')}
           onSubmitted={async () => {
             await loadPayouts();
             setTab('payouts');
@@ -64,6 +67,17 @@ export function Dashboard({ registration, initialTab = 'tasks', onWalletUpdated 
         />
       )}
       {tab === 'payouts' && <PayoutsTab payouts={payouts} totals={totals} loading={loading} />}
+      {tab === 'help' && (
+        <div className="dash-panel">
+          <div className="brand heading-block compact">
+            <p className="eyebrow">SpinMi Earn</p>
+            <h1>How it works</h1>
+            <p className="lede">Everything you need to earn 1.99 USD per Spin emoji.</p>
+          </div>
+          <MemberCard registration={registration} />
+          <HowItWorks tag={registration.tag} />
+        </div>
+      )}
       {tab === 'profile' && (
         <ProfileTab registration={registration} onWalletUpdated={onWalletUpdated} />
       )}
@@ -74,6 +88,9 @@ export function Dashboard({ registration, initialTab = 'tasks', onWalletUpdated 
         <button type="button" className={tab === 'payouts' ? 'active' : ''} onClick={() => switchTab('payouts')}>
           Payouts
         </button>
+        <button type="button" className={tab === 'help' ? 'active' : ''} onClick={() => switchTab('help')}>
+          Help
+        </button>
         <button type="button" className={tab === 'profile' ? 'active' : ''} onClick={() => switchTab('profile')}>
           Profile
         </button>
@@ -82,20 +99,51 @@ export function Dashboard({ registration, initialTab = 'tasks', onWalletUpdated 
   );
 }
 
-function TasksTab({ onSubmitted }: { onSubmitted: () => Promise<void> }) {
+export function MemberCard({ registration }: { registration: Registration }) {
+  return (
+    <div className="member-card" id="balance">
+      <div>
+        <span>Your tag</span>
+        <TagChip tag={registration.tag} />
+      </div>
+      <div>
+        <span>Spin Me bots balance</span>
+        <strong>{registration.downloadCoins ?? 0} download coins</strong>
+      </div>
+    </div>
+  );
+}
+
+function TasksTab({
+  registration,
+  onHelp,
+  onSubmitted,
+}: {
+  registration: Registration;
+  onHelp: () => void;
+  onSubmitted: () => Promise<void>;
+}) {
   const tasks = PLACEHOLDER_TASKS;
   const [selectedId, setSelectedId] = useState<string | null>(tasks[0]?.id ?? null);
   const [proof, setProof] = useState('');
+  const [creationLink, setCreationLink] = useState('');
+  const [groupLink, setGroupLink] = useState('');
+  const [coinName, setCoinName] = useState('');
+  const [dexLink, setDexLink] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
   const selected = useMemo(() => tasks.find((task) => task.id === selectedId) ?? null, [tasks, selectedId]);
-  const canSubmit = Boolean(selected && proof.trim() && !submitting);
+  const isSpin = selected?.kind === 'spin-emoji';
+  const ready = isSpin
+    ? Boolean(creationLink.trim() && groupLink.trim() && coinName.trim() && dexLink.trim())
+    : Boolean(proof.trim());
+  const canSubmit = Boolean(selected && ready && !submitting);
 
   const handleSubmit = useCallback(async () => {
-    if (!selected || !proof.trim()) {
+    if (!selected || !ready) {
       hapticNotify('warning');
       return;
     }
@@ -103,7 +151,11 @@ function TasksTab({ onSubmitted }: { onSubmitted: () => Promise<void> }) {
     setError('');
     setSuccess('');
     try {
-      const result = await submitWork({ taskId: selected.id, proof, note });
+      const result = await submitWork(
+        isSpin
+          ? { taskId: selected.id, creationLink, groupLink, coinName, dexLink, note }
+          : { taskId: selected.id, proof, note },
+      );
       if (!result.ok || !result.payout) {
         hapticNotify('error');
         setError(result.message || 'Could not submit this task.');
@@ -112,6 +164,10 @@ function TasksTab({ onSubmitted }: { onSubmitted: () => Promise<void> }) {
       hapticNotify('success');
       setSuccess(`Submitted as ${result.payout.ref}. It is pending approval.`);
       setProof('');
+      setCreationLink('');
+      setGroupLink('');
+      setCoinName('');
+      setDexLink('');
       setNote('');
       await onSubmitted();
     } catch {
@@ -120,16 +176,16 @@ function TasksTab({ onSubmitted }: { onSubmitted: () => Promise<void> }) {
     } finally {
       setSubmitting(false);
     }
-  }, [selected, proof, note, onSubmitted]);
+  }, [selected, ready, isSpin, creationLink, groupLink, coinName, dexLink, proof, note, onSubmitted]);
 
   return (
     <div className="dash-panel">
       <div className="brand heading-block compact">
         <p className="eyebrow">SpinMi Earn</p>
         <h1>Tasks</h1>
-        <p className="lede">Pick a task, submit your proof, and get a payout request ID.</p>
+        <p className="lede">Pick a task, submit your work, and get a payout request ID.</p>
       </div>
-      <p className="muted sample-note">Sample tasks and rates until the live list is set.</p>
+      <MemberCard registration={registration} />
       {tasks.map((task) => (
         <TaskCard
           key={task.id}
@@ -142,9 +198,20 @@ function TasksTab({ onSubmitted }: { onSubmitted: () => Promise<void> }) {
           }}
         />
       ))}
+      {selected && isSpin && (
+        <div className="card">
+          <h2>How to do it</h2>
+          <SpinTaskSteps tag={registration.tag} />
+          <h2>Rules</h2>
+          <SpinTaskRules />
+          <button type="button" className="link-btn guide-link" onClick={onHelp}>
+            How it works &amp; FAQ
+          </button>
+        </div>
+      )}
       {selected && (
         <div className="card submit-card">
-          <h2>Submit proof</h2>
+          <h2>{isSpin ? 'Submit your Spin emoji' : 'Submit proof'}</h2>
           <p className="muted">
             For <strong>{selected.title}</strong> ({selected.amount} {selected.currency}).
           </p>
@@ -158,16 +225,59 @@ function TasksTab({ onSubmitted }: { onSubmitted: () => Promise<void> }) {
               {success}
             </div>
           )}
-          <div className="field">
-            <label htmlFor="proof">Proof (link or text)</label>
-            <textarea
-              id="proof"
-              rows={3}
-              value={proof}
-              onChange={(e) => setProof(e.target.value)}
-              placeholder="Paste a link or describe the work"
-            />
-          </div>
+          {isSpin ? (
+            <>
+              <div className="field">
+                <label htmlFor="creationLink">Creation link (from @spinmibot)</label>
+                <input
+                  id="creationLink"
+                  inputMode="url"
+                  value={creationLink}
+                  onChange={(e) => setCreationLink(e.target.value)}
+                  placeholder="Paste the Spin emoji creation link"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="groupLink">Telegram group link</label>
+                <input
+                  id="groupLink"
+                  inputMode="url"
+                  value={groupLink}
+                  onChange={(e) => setGroupLink(e.target.value)}
+                  placeholder="t.me/coincommunity"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="coinName">Coin name</label>
+                <input id="coinName" value={coinName} onChange={(e) => setCoinName(e.target.value)} placeholder="e.g. PEPE" />
+              </div>
+              <div className="field">
+                <label htmlFor="dexLink">DexScreener link or contract address</label>
+                <input
+                  id="dexLink"
+                  inputMode="url"
+                  value={dexLink}
+                  onChange={(e) => setDexLink(e.target.value)}
+                  placeholder="dexscreener.com/solana/…"
+                />
+              </div>
+              <p className="muted small-print">
+                Your emoji must include your tag <TagChip tag={registration.tag} /> and the coin name. Market cap must
+                be 20,000 USD or more right now.
+              </p>
+            </>
+          ) : (
+            <div className="field">
+              <label htmlFor="proof">Proof (link or text)</label>
+              <textarea
+                id="proof"
+                rows={3}
+                value={proof}
+                onChange={(e) => setProof(e.target.value)}
+                placeholder="Paste a link or describe the work"
+              />
+            </div>
+          )}
           <div className="field">
             <label htmlFor="note">Note (optional)</label>
             <input
@@ -245,6 +355,9 @@ function PayoutsTab({
               {payout.amount} {payout.currency}
               {payout.taskTitle ? ` · ${payout.taskTitle}` : ''}
             </p>
+            {payout.status === 'declined' && payout.decisionReason && (
+              <p className="muted">Reason: {payout.decisionReason}</p>
+            )}
             <p className="muted">{formatUtc(payout.createdAt)}</p>
           </li>
         ))}
@@ -267,6 +380,7 @@ function ProfileTab({
         <h1>Profile</h1>
         <p className="lede">Your member details and Gram wallet.</p>
       </div>
+      <MemberCard registration={registration} />
       <Receipt registration={registration} onWalletUpdated={onWalletUpdated} />
     </div>
   );

@@ -1,6 +1,7 @@
 import { ADMIN_CHAT_ID } from './adminAuth.js';
 import { money, type DataStore, type Payout } from './models.js';
 import { parsePayoutRef } from './payoutRef.js';
+import { cleanReason } from './decide.js';
 
 export type PayoutDecision = 'approve' | 'paid' | 'decline';
 
@@ -83,6 +84,7 @@ export async function decidePayout(store: DataStore, input: {
   payoutId?: number | string;
   ref?: string;
   decision: string;
+  reason?: string | null;
   now?: Date;
 }): Promise<{ http: 200 | 400 | 403 | 404 | 409; body: Record<string, unknown> }> {
   if (input.adminId !== ADMIN_CHAT_ID) {
@@ -114,12 +116,13 @@ export async function decidePayout(store: DataStore, input: {
     status,
     decidedAt: (input.now ?? new Date()).toISOString(),
     decidedBy: input.adminId,
+    decisionReason: status === 'declined' ? cleanReason(input.reason) : null,
   });
   await store.logAdminAction({
     adminId: input.adminId,
     action: `payout-${status}`,
     telegramId: existing.telegramId,
-    payload: { ref: existing.ref, id: existing.id, status },
+    payload: { ref: existing.ref, id: existing.id, status, reason: status === 'declined' ? cleanReason(input.reason) : null },
   });
   return { http: 200, body: { ok: true, payout } };
 }

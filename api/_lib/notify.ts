@@ -36,6 +36,7 @@ export function formatAdminSignupMessage(record: Registration): string {
     `Username: ${escapeHtml(username)}`,
     `Telegram ID: <code>${record.telegramId}</code>`,
     `Premium: ${record.isPremium ? 'Yes' : 'No'}`,
+    `Download coins: admin enters amount after tapping Approve.`,
     ...formatTonLines(record),
     `Time: ${escapeHtml(time)}`,
   ].join('\n');
@@ -96,7 +97,19 @@ export function formatAdminPayoutMessage(payout: Payout, member: Registration): 
   ];
   if (payout.taskTitle) lines.push(`Task: ${escapeHtml(payout.taskTitle)}`);
   lines.push(`Amount: ${escapeHtml(payout.amount)} ${escapeHtml(payout.currency || 'USD')}`);
-  if (payout.proof) lines.push(`Proof: ${escapeHtml(payout.proof)}`);
+  if (member.tag) lines.push(`Member tag: <code>${escapeHtml(member.tag)}</code>`);
+  if (payout.details) {
+    const d = payout.details;
+    lines.push(`Coin: ${escapeHtml(String(d.coinName ?? '—'))}`);
+    lines.push(`Group: ${escapeHtml(String(d.groupLink ?? '—'))}`);
+    lines.push(`DexScreener / contract: ${escapeHtml(String(d.dexInput ?? '—'))}`);
+    lines.push(d.marketCapChecked
+      ? `Market cap at submission: ${escapeHtml(String(d.marketCapUsd))} USD`
+      : 'Market cap unverified — admin must confirm 20,000+ USD at submission.');
+    lines.push(`Checked: ${escapeHtml(String(d.marketCapCheckedAt ?? '—'))}`);
+    lines.push('Approve only after verifying the emoji contains the member tag + coin name and the group adopted it. Missing tag = decline. No farming.');
+  }
+  if (payout.proof) lines.push(`${payout.details ? 'Creation link' : 'Proof'}: ${escapeHtml(payout.proof)}`);
   if (payout.note) lines.push(`Note: ${escapeHtml(payout.note)}`);
   lines.push(...formatTonLines(member));
   lines.push(`Time: ${escapeHtml(formatUtc(payout.createdAt))}`);
@@ -123,7 +136,7 @@ export async function notifyAdminOfPayout(
           inline_keyboard: [
             [
               { text: 'Approve', callback_data: `pay:ok:${payout.id}` },
-              { text: 'Reject', callback_data: `pay:no:${payout.id}` },
+              { text: 'Decline', callback_data: `pay:no:${payout.id}` },
             ],
           ],
         },

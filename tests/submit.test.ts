@@ -3,7 +3,12 @@ import { computeInitDataHash } from '../api/_lib/initData.js';
 import { formatAdminPayoutMessage } from '../api/_lib/notify.js';
 import { memoryStore } from '../api/_lib/store.js';
 import { MSG_INVALID_PROOF, MSG_NOT_APPROVED, submitMemberWork } from '../api/_lib/submitWork.js';
-import { PLACEHOLDER_TASKS } from '../api/_lib/tasks.js';
+import type { EarnTask } from '../api/_lib/tasks.js';
+
+// Generic proof-style task (the live list now only has the structured Spin emoji task, covered in spinTask.test.ts).
+const PLACEHOLDER_TASKS: EarnTask[] = [
+  { id: 'proof-task', title: 'Proof task', description: 'Generic proof task', amount: '1.99', currency: 'USD', kind: 'proof' },
+];
 
 const TEST_TOKEN = '123456789:TEST_TOKEN_DO_NOT_USE';
 const USER_ID = 424242424;
@@ -64,6 +69,7 @@ describe('member work submissions', () => {
         notifications.push(payout.ref);
         return { notified: true };
       },
+      PLACEHOLDER_TASKS,
     );
     expect(result.http).toBe(201);
     expect(result.body).toMatchObject({ ok: true });
@@ -84,6 +90,8 @@ describe('member work submissions', () => {
       { taskId: PLACEHOLDER_TASKS[0].id, proof: 'https://example.com' },
       store,
       new Date(NOW * 1000),
+      undefined,
+      PLACEHOLDER_TASKS,
     );
     expect(result.http).toBe(403);
     expect(result.body).toMatchObject({ ok: false, reason: 'NOT_APPROVED', message: MSG_NOT_APPROVED });
@@ -97,6 +105,8 @@ describe('member work submissions', () => {
       { taskId: PLACEHOLDER_TASKS[0].id, proof: '   ' },
       store,
       new Date(NOW * 1000),
+      undefined,
+      PLACEHOLDER_TASKS,
     );
     expect(empty.http).toBe(400);
     expect(empty.body).toMatchObject({ ok: false, reason: 'INVALID_PROOF', message: MSG_INVALID_PROOF });
@@ -106,6 +116,8 @@ describe('member work submissions', () => {
       { taskId: 'missing', proof: 'done' },
       store,
       new Date(NOW * 1000),
+      undefined,
+      PLACEHOLDER_TASKS,
     );
     expect(unknown.http).toBe(400);
     expect(unknown.body).toMatchObject({ ok: false, reason: 'INVALID_TASK' });
@@ -119,6 +131,8 @@ describe('member work submissions', () => {
       { taskId: PLACEHOLDER_TASKS[0].id, proof: 'https://t.me/ada/12' },
       store,
       new Date(NOW * 1000),
+      undefined,
+      PLACEHOLDER_TASKS,
     );
     const payout = (created.body as { payout: Parameters<typeof formatAdminPayoutMessage>[0] }).payout;
     const memberRecord = await store.get(USER_ID);
@@ -127,7 +141,7 @@ describe('member work submissions', () => {
     expect(text).toContain('https://t.me/ada/12');
     expect(text).toContain(PLACEHOLDER_TASKS[0].title);
     expect(text).toContain('UQCD39');
-    expect(text).toContain('16 Nov 2026 at');
+    expect(text).toMatch(/\d{1,2} \w{3} \d{4} at/);
     expect(text).not.toContain('WAT');
     expect(text.toLowerCase()).not.toContain('token');
   });

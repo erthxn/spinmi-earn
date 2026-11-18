@@ -1,8 +1,8 @@
+import { BrandLogo } from '../BrandLogo';
 import { useCallback } from 'react';
 import { ActionBar } from '../ActionBar';
 import { hapticImpact, openLink, openTelegramLink, useBackButton, useNativeBottomButtonsHidden } from '../telegram';
 
-const LOGO = 'https://spinmi.xyz/assets/SpinMiLogo-B_L_TX7M.png';
 
 const COMMUNITY = 'https://t.me/spinmicommunity';
 const NEWS = 'https://t.me/spinminews';
@@ -34,7 +34,7 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
         <span />
       </div>
       <div className="brand heading-block">
-        <img className="brand-logo" src={LOGO} alt="SpinMi logo" width={84} height={84} />
+        <BrandLogo />
         <p className="eyebrow">Rewards program</p>
         <h1>SpinMi Earn</h1>
         <p className="lede">Earn rewards with SpinMi.</p>

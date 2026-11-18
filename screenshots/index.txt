@@ -6,3 +6,4 @@
 /workspace/spinmi-earn/screenshots/05-dashboard-tasks.png
 /workspace/spinmi-earn/screenshots/06-dashboard-payouts.png
 /workspace/spinmi-earn/screenshots/07-dashboard-profile.png
+/workspace/spinmi-earn/screenshots/08-dashboard-help.png

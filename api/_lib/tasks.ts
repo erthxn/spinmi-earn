@@ -1,5 +1,4 @@
-/** Placeholder earn tasks until Majek supplies the live list and rates.
- *  Swap this module (or load it from storage) to make tasks admin-configurable. */
+/** Earn tasks shown to approved members. Keep in sync with src/tasks.ts. */
 
 export type EarnTask = {
   id: string;
@@ -7,30 +6,21 @@ export type EarnTask = {
   description: string;
   amount: string;
   currency: string;
+  /** 'spin-emoji' uses the structured Spin emoji form; 'proof' uses the generic proof form. */
+  kind?: 'spin-emoji' | 'proof';
 };
 
 export const PLACEHOLDER_TASKS: EarnTask[] = [
   {
-    id: 'coin-emoji',
-    title: 'Create a coin emoji',
-    description: 'Design and send one SpinMi animated coin emoji in a private chat using @spinmibot.',
-    amount: '5.00',
+    id: 'spin-emoji-buybot',
+    title: 'Create a Spin emoji for a meme coin community',
+    description:
+      'Make a Spin emoji with @spinmibot for a meme coin Telegram community whose buybot does not have an animated emoji yet, then paste the creation link. Coin must have a market cap of 20K+ USD when you submit.',
+    amount: '1.99',
     currency: 'USD',
+    kind: 'spin-emoji',
   },
-  {
-    id: 'pack-render',
-    title: 'Render a five-emoji pack',
-    description: 'Create, animate and render a short pack of five related coin or meme emojis in the SpinMi studio.',
-    amount: '15.00',
-    currency: 'USD',
-  },
-  {
-    id: 'studio-share',
-    title: 'Share a studio render',
-    description: 'Export a finished render from the SpinMi studio and send the result to the review chat.',
-    amount: '8.00',
-    currency: 'USD',
-  },
+
 ];
 
 export function findTask(id: string | null | undefined, tasks: EarnTask[] = PLACEHOLDER_TASKS): EarnTask | null {

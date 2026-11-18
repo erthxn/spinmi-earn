@@ -13,6 +13,9 @@ export type Payout = {
   taskId?: string | null;
   taskTitle?: string | null;
   proof?: string | null;
+  /** Task-specific submission fields (coin, links, market cap, tag). */
+  details?: Record<string, unknown> | null;
+  decisionReason?: string | null;
   createdAt: string;
   decidedAt: string | null;
   decidedBy: number | null;
@@ -63,16 +66,27 @@ export type DataStore = {
     taskId?: string | null;
     taskTitle?: string | null;
     proof?: string | null;
+    details?: Record<string, unknown> | null;
   }): Promise<Payout>;
   getPayoutById(id: number): Promise<Payout | null>;
   getPayoutByRef(ref: string): Promise<Payout | null>;
   listPayouts(): Promise<Payout[]>;
   updatePayout(
     id: number,
-    patch: Partial<Pick<Payout, 'status' | 'decidedAt' | 'decidedBy' | 'note'>>,
+    patch: Partial<Pick<Payout, 'status' | 'decidedAt' | 'decidedBy' | 'note' | 'decisionReason'>>,
   ): Promise<Payout | null>;
   stats(): Promise<AdminStats>;
   logAdminAction(entry: AdminAction): Promise<void>;
+  /** Atomically claim a member tag. True when the tag is now (or already) owned by telegramId. */
+  claimTag(tag: string, telegramId: number): Promise<boolean>;
+  /** Atomically claim a normalized submission link. True only when nobody had it before. */
+  claimLink(key: string, owner: { telegramId: number; kind: string }): Promise<boolean>;
+  hasLink(key: string): Promise<boolean>;
+  releaseLink(key: string): Promise<void>;
+  /** Full JSON export of every stored record (for backups). */
+  dumpAll(): Promise<Record<string, unknown>>;
+  /** Delete every member, payout, tag, link and admin-action record. Sequence counters are kept. */
+  wipeAll(): Promise<Record<string, number>>;
 };
 
 export function money(value: string | number | null | undefined): string {

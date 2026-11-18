@@ -1,12 +1,33 @@
 import { ADMIN_CHAT_ID } from './adminAuth.js';
 import type { Registration, RegistrationStatus } from './registration.js';
-import type { DataStore, RegistrationStore } from './store.js';
+import type { DataStore } from './store.js';
+import { allocateTag } from './spinTask.js';
 
 export type DecideBody = {
   telegramId?: number | string;
   decision?: string;
   adminId?: number | string;
+  /** Download coins to credit on approval (whole number, 0 or more). */
+  downloadCoins?: number | string;
+  /** Optional reason sent to the user on rejection. */
+  reason?: string;
 };
+
+export const MAX_DOWNLOAD_COINS = 1_000_000;
+
+export function parseDownloadCoins(value: number | string | undefined): number | null {
+  if (value === undefined || value === null || value === '') return 0;
+  const raw = typeof value === 'number' ? value : Number(String(value).trim().replace(/,/g, ''));
+  if (!Number.isInteger(raw) || raw < 0 || raw > MAX_DOWNLOAD_COINS) return null;
+  return raw;
+}
+
+export function cleanReason(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, 500);
+}
 
 function asId(value: number | string | undefined): number | null {
   if (typeof value === 'number' && Number.isInteger(value) && value > 0) return value;
@@ -19,7 +40,7 @@ function asId(value: number | string | undefined): number | null {
 
 export async function decideRegistration(
   body: DecideBody,
-  store: RegistrationStore | DataStore,
+  store: DataStore,
   now: Date = new Date(),
 ) {
   const adminId = asId(body.adminId);
@@ -45,6 +66,19 @@ export async function decideRegistration(
     };
   }
 
+  const coins = decision === 'approve' ? parseDownloadCoins(body.downloadCoins) : 0;
+  if (decision === 'approve' && coins === null) {
+    return {
+      http: 400 as const,
+      body: {
+        ok: false,
+        reason: 'INVALID_COINS',
+        message: `Download coins must be a whole number from 0 to ${MAX_DOWNLOAD_COINS}.`,
+      },
+    };
+  }
+  const reason = decision === 'reject' ? cleanReason(body.reason) : null;
+
   const existing = await store.get(telegramId);
   if (!existing) {
     return {
@@ -69,19 +103,26 @@ export async function decideRegistration(
     };
   }
 
+  let tag = existing.tag ?? null;
+  if (nextStatus === 'approved' && !tag) {
+    tag = await allocateTag(existing, (t, id) => store.claimTag(t, id));
+  }
   const registration = await store.update(telegramId, {
     status: nextStatus,
     decidedAt: now.toISOString(),
     decidedBy: adminId,
+    tag,
+    downloadCoins: (existing.downloadCoins ?? 0) + (coins ?? 0),
+    decisionReason: reason,
   });
-  if ('logAdminAction' in store) {
-    await store.logAdminAction({
-      adminId,
-      action: `registration-${nextStatus}`,
-      telegramId,
-      payload: { status: nextStatus },
-    });
-  }
-  return { http: 200 as const, body: { ok: true, registration: registration as Registration } };
+  await store.logAdminAction({
+    adminId,
+    action: `registration-${nextStatus}`,
+    telegramId,
+    payload: { status: nextStatus, downloadCoins: coins ?? 0, tag, reason },
+  });
+  return {
+    http: 200 as const,
+    body: { ok: true, registration: registration as Registration, downloadCoinsAdded: coins ?? 0 },
+  };
 }
-

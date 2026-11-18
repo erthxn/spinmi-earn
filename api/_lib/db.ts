@@ -48,6 +48,22 @@ const SCHEMA_STATEMENTS = [
   `ALTER TABLE payouts ADD COLUMN IF NOT EXISTS task_id TEXT`,
   `ALTER TABLE payouts ADD COLUMN IF NOT EXISTS task_title TEXT`,
   `ALTER TABLE payouts ADD COLUMN IF NOT EXISTS proof TEXT`,
+  `ALTER TABLE payouts ADD COLUMN IF NOT EXISTS details JSONB`,
+  `ALTER TABLE payouts ADD COLUMN IF NOT EXISTS decision_reason TEXT`,
+  `ALTER TABLE registrations ADD COLUMN IF NOT EXISTS tag TEXT`,
+  `ALTER TABLE registrations ADD COLUMN IF NOT EXISTS download_coins BIGINT NOT NULL DEFAULT 0`,
+  `ALTER TABLE registrations ADD COLUMN IF NOT EXISTS decision_reason TEXT`,
+  `CREATE TABLE IF NOT EXISTS member_tags (
+    tag TEXT PRIMARY KEY,
+    telegram_id BIGINT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS used_links (
+    link_key TEXT PRIMARY KEY,
+    telegram_id BIGINT NOT NULL,
+    kind TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
 ];
 
 export function databaseUrl(): string {

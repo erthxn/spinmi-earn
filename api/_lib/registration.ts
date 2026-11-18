@@ -53,6 +53,12 @@ export type Registration = {
   tonInput: string;
   tonAddress: string;
   tonAddressFriendly?: string;
+  /** Unique member tag, e.g. TREN. Assigned on approval. */
+  tag?: string | null;
+  /** Download coins credited to the member's Spin Me bots balance. */
+  downloadCoins?: number;
+  /** Optional admin reason sent with a decline. */
+  decisionReason?: string | null;
 };
 
 export function normalizeName(text: string | null | undefined): string | null {
@@ -79,6 +85,9 @@ export function normalizeRegistration(record: Registration): Registration {
     tonInput: record.tonInput ?? '',
     tonAddress: record.tonAddress ?? '',
     tonAddressFriendly: toNonBounceableAddress(record.tonAddress) || record.tonAddress || '',
+    tag: record.tag ? String(record.tag).toUpperCase() : null,
+    downloadCoins: Math.max(0, Math.floor(Number(record.downloadCoins ?? 0) || 0)),
+    decisionReason: record.decisionReason ?? null,
   };
 }
 

@@ -1,10 +1,10 @@
+import { BrandLogo } from '../BrandLogo';
 import { useCallback } from 'react';
 import { ActionBar } from '../ActionBar';
 import type { Registration } from '../api';
 import { Receipt } from './Receipt';
 import { hapticImpact, useBackButton, useNativeBottomButtonsHidden } from '../telegram';
 
-const LOGO = 'https://spinmi.xyz/assets/SpinMiLogo-B_L_TX7M.png';
 
 type Props = {
   registration: Registration;
@@ -55,7 +55,7 @@ export function Status({ registration, onClose, onWalletUpdated }: Props) {
         <span className="active" />
       </div>
       <div className="brand heading-block">
-        <img className="brand-logo" src={LOGO} alt="SpinMi logo" width={84} height={84} />
+        <BrandLogo />
         <p className="eyebrow">{copy.eyebrow}</p>
         <h1>{copy.title}</h1>
         <p className="lede">{copy.lede}</p>

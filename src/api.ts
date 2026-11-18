@@ -26,6 +26,9 @@ export type Registration = {
   tonInput: string;
   tonAddress: string;
   tonAddressFriendly?: string;
+  tag?: string | null;
+  downloadCoins?: number;
+  decisionReason?: string | null;
 };
 
 export type MeResponse = {
@@ -73,6 +76,8 @@ function mockRegistration(user: PublicUser): Registration {
     acknowledgedAt: '2026-11-16T14:20:00.000Z',
     tonInput: 'foundation.ton',
     tonAddress: '0:83dfd552e63729b472fcbcc8c45ebcc6691702558b68ec7527e1ba403a0f31a8',
+    tag: mockStatus() === 'approved' ? 'ADA' : null,
+    downloadCoins: mockStatus() === 'approved' ? 50 : 0,
   };
 }
 
@@ -178,6 +183,8 @@ export type Payout = {
   taskId?: string | null;
   taskTitle?: string | null;
   proof?: string | null;
+  details?: Record<string, unknown> | null;
+  decisionReason?: string | null;
   createdAt: string;
   decidedAt?: string | null;
 };
@@ -229,12 +236,12 @@ function seedMockPayouts(userId: number): Payout[] {
       id: 1,
       ref: 'SME-00001',
       telegramId: userId,
-      amount: '5.00',
+      amount: '1.99',
       currency: 'USD',
       status: 'paid',
       note: null,
-      taskId: 'coin-emoji',
-      taskTitle: 'Create a coin emoji',
+      taskId: 'spin-emoji-buybot',
+      taskTitle: 'Create a Spin emoji for a meme coin community',
       proof: 'https://t.me/ada/12',
       createdAt: '2026-11-16T12:00:00.000Z',
       decidedAt: '2026-11-16T12:10:00.000Z',
@@ -243,12 +250,12 @@ function seedMockPayouts(userId: number): Payout[] {
       id: 2,
       ref: 'SME-00002',
       telegramId: userId,
-      amount: '15.00',
+      amount: '1.99',
       currency: 'USD',
       status: 'pending',
-      note: 'Pack of cats',
-      taskId: 'pack-render',
-      taskTitle: 'Render a five-emoji pack',
+      note: null,
+      taskId: 'spin-emoji-buybot',
+      taskTitle: 'Create a Spin emoji for a meme coin community',
       proof: 'https://t.me/ada/18',
       createdAt: '2026-11-16T14:20:00.000Z',
       decidedAt: null,
@@ -257,12 +264,13 @@ function seedMockPayouts(userId: number): Payout[] {
       id: 3,
       ref: 'SME-00003',
       telegramId: userId,
-      amount: '8.00',
+      amount: '1.99',
       currency: 'USD',
       status: 'declined',
       note: null,
-      taskId: 'studio-share',
-      taskTitle: 'Share a studio render',
+      decisionReason: 'Tag missing from the emoji.',
+      taskId: 'spin-emoji-buybot',
+      taskTitle: 'Create a Spin emoji for a meme coin community',
       proof: 'WIP link',
       createdAt: '2026-11-15T16:00:00.000Z',
       decidedAt: '2026-11-15T16:30:00.000Z',
@@ -287,13 +295,23 @@ export async function fetchPayouts(): Promise<PayoutsResponse> {
   return (await response.json()) as PayoutsResponse;
 }
 
-export async function submitWork(input: { taskId: string; proof: string; note?: string }): Promise<PayoutsResponse> {
+export type SubmitWorkInput = {
+  taskId: string;
+  proof?: string;
+  note?: string;
+  creationLink?: string;
+  groupLink?: string;
+  coinName?: string;
+  dexLink?: string;
+};
+
+export async function submitWork(input: SubmitWorkInput): Promise<PayoutsResponse> {
   if (isMockMode()) {
     const user = mockUser();
     const task = findTask(input.taskId, PLACEHOLDER_TASKS);
-    const proof = input.proof.trim();
+    const proof = (input.creationLink ?? input.proof ?? '').trim();
     if (!task) return { ok: false, reason: 'INVALID_TASK', message: 'Choose a task from the list.' };
-    if (!proof) return { ok: false, reason: 'INVALID_PROOF', message: 'Add a link or a short description of the work.' };
+    if (!proof) return { ok: false, reason: 'INVALID_CREATION_LINK', message: 'Paste the Spin emoji creation link from @spinmibot.' };
     const rows = mockPayoutStore(user.id);
     const id = rows.length + 1;
     const payout: Payout = {
@@ -307,6 +325,7 @@ export async function submitWork(input: { taskId: string; proof: string; note?: 
       taskId: task.id,
       taskTitle: task.title,
       proof,
+      details: { coinName: input.coinName, groupLink: input.groupLink, dexInput: input.dexLink },
       createdAt: new Date().toISOString(),
       decidedAt: null,
     };

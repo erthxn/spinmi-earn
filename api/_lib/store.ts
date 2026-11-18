@@ -48,6 +48,8 @@ export function memoryStore(seed: Iterable<Registration> = []): DataStore {
   const registrations = new Map<number, Registration>();
   const payouts = new Map<number, Payout>();
   const actions: AdminAction[] = [];
+  const tags = new Map<string, number>();
+  const links = new Map<string, { telegramId: number; kind: string; createdAt: string }>();
   let payoutSeq = 0;
   let payoutId = 0;
   for (const record of seed) registrations.set(record.telegramId, normalizeRegistration(record));
@@ -91,6 +93,8 @@ export function memoryStore(seed: Iterable<Registration> = []): DataStore {
         taskId: input.taskId ?? null,
         taskTitle: input.taskTitle ?? null,
         proof: input.proof ?? null,
+        details: input.details ?? null,
+        decisionReason: null,
         createdAt: new Date().toISOString(),
         decidedAt: null,
         decidedBy: null,
@@ -123,6 +127,50 @@ export function memoryStore(seed: Iterable<Registration> = []): DataStore {
     },
     async logAdminAction(entry) {
       actions.push(entry);
+    },
+    async claimTag(tag, telegramId) {
+      const key = tag.toUpperCase();
+      const owner = tags.get(key);
+      if (owner === undefined) {
+        tags.set(key, telegramId);
+        return true;
+      }
+      return owner === telegramId;
+    },
+    async claimLink(key, owner) {
+      if (links.has(key)) return false;
+      links.set(key, { ...owner, createdAt: new Date().toISOString() });
+      return true;
+    },
+    async hasLink(key) {
+      return links.has(key);
+    },
+    async releaseLink(key) {
+      links.delete(key);
+    },
+    async dumpAll() {
+      return {
+        registrations: [...registrations.values()],
+        payouts: [...payouts.values()],
+        adminActions: [...actions],
+        tags: Object.fromEntries(tags),
+        links: Object.fromEntries(links),
+      };
+    },
+    async wipeAll() {
+      const counts = {
+        registrations: registrations.size,
+        payouts: payouts.size,
+        adminActions: actions.length,
+        tags: tags.size,
+        links: links.size,
+      };
+      registrations.clear();
+      payouts.clear();
+      actions.length = 0;
+      tags.clear();
+      links.clear();
+      return counts;
     },
   };
 }

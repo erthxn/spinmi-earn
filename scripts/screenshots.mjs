@@ -19,6 +19,7 @@ const screens = [
   { name: '05-dashboard-tasks', path: '/?mock=1&registered=1&status=approved&tab=tasks' },
   { name: '06-dashboard-payouts', path: '/?mock=1&registered=1&status=approved&tab=payouts' },
   { name: '07-dashboard-profile', path: '/?mock=1&registered=1&status=approved&tab=profile' },
+  { name: '08-dashboard-help', path: '/?mock=1&registered=1&status=approved&tab=help' },
 ];
 
 function waitForServer() {
