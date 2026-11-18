@@ -59,11 +59,18 @@ export function WhatYoullDo({
       <div className="card">
         <h2>The earn task</h2>
         <p>
-          You create and send SpinMi animated coin emojis in a private chat using{' '}
+          Make a Spin emoji with{' '}
           <a href="https://t.me/spinmibot" target="_blank" rel="noreferrer">
             @spinmibot
-          </a>
-          .
+          </a>{' '}
+          for a meme coin Telegram community (20K+ USD market cap) whose buybot has no animated emoji yet.
+        </p>
+        <p>
+          Share it with the group admin so they add it to their buybot, then submit the creation link in the app.
+        </p>
+        <p>
+          Include your tag and the coin name in the emoji. You earn <strong>1.99 USD</strong> per successful emoji
+          that is not farmed.
         </p>
         <p className="callout">
           Pay is instant but manual: each payout is approved first, then paid.
@@ -78,7 +85,7 @@ export function WhatYoullDo({
         </p>
         <ul>
           <li>Download coins</li>
-          <li>Access to the SpinMi studio and bot</li>
+          <li>Access to @spinmibot</li>
           <li>The tasks</li>
           <li>Payouts once approved</li>
         </ul>

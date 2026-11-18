@@ -10,9 +10,33 @@ export function getWebApp(): TelegramWebApp | null {
   return window.Telegram?.WebApp ?? null;
 }
 
+/** Mirror Telegram's viewport + safe areas into CSS vars so fixed/sticky UI clears the iPhone home indicator. */
+export function syncViewport(webApp = getWebApp()): void {
+  const root = document.documentElement.style;
+  const px = (n: unknown) => `${Math.max(0, Math.round(Number(n) || 0))}px`;
+  const stable = webApp?.viewportStableHeight || webApp?.viewportHeight || 0;
+  if (stable > 100) root.setProperty('--app-height', px(stable));
+  else root.removeProperty('--app-height');
+  const safe = webApp?.safeAreaInset;
+  const content = webApp?.contentSafeAreaInset;
+  root.setProperty('--js-safe-top', px((safe?.top ?? 0) + (content?.top ?? 0)));
+  root.setProperty('--js-safe-bottom', px((safe?.bottom ?? 0) + (content?.bottom ?? 0)));
+}
+
 export function bootTelegram(): void {
   const webApp = getWebApp();
+  syncViewport(webApp);
   if (!webApp) return;
+  try {
+    for (const event of ['viewportChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'fullscreenChanged']) {
+      webApp.onEvent?.(event, (payload) => {
+        if (event === 'viewportChanged' && payload && payload.isStateStable === false) return;
+        syncViewport(webApp);
+      });
+    }
+  } catch {
+    /* older clients */
+  }
   try {
     webApp.ready();
     webApp.expand();

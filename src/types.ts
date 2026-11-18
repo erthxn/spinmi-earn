@@ -65,6 +65,9 @@ export type TelegramWebApp = {
   colorScheme: 'light' | 'dark';
   viewportHeight: number;
   viewportStableHeight: number;
+  safeAreaInset?: { top: number; bottom: number; left: number; right: number };
+  contentSafeAreaInset?: { top: number; bottom: number; left: number; right: number };
+  onEvent?: (event: string, handler: (payload?: { isStateStable?: boolean }) => void) => void;
   platform: string;
   version: string;
   isExpanded: boolean;

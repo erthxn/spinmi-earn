@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchMe, submitRegistration, type Registration } from './api';
+import { ME_TIMEOUT_MS, fetchMe, submitRegistration, type Registration } from './api';
 import { isMockMode, mockParams } from './mockTelegram';
 import { BrandLogo } from './BrandLogo';
 import { Dashboard, type DashboardTab } from './screens/Dashboard';
@@ -9,7 +9,7 @@ import { Welcome } from './screens/Welcome';
 import { WhatYoullDo } from './screens/WhatYoullDo';
 import { bootTelegram, getTelegramUser, hapticNotify, useNativeBottomButtonsHidden } from './telegram';
 
-type Screen = 'loading' | 'welcome' | 'signup' | 'whatyoulldo' | 'status' | 'dashboard';
+type Screen = 'loading' | 'loadError' | 'welcome' | 'signup' | 'whatyoulldo' | 'status' | 'dashboard';
 
 type Form = {
   fullName: string;
@@ -28,6 +28,7 @@ export default function App() {
   const [premiumBlocked, setPremiumBlocked] = useState(false);
   const [premiumMessage, setPremiumMessage] = useState('');
   const [outsideTelegram, setOutsideTelegram] = useState(false);
+  const [loadError, setLoadError] = useState('');
   useNativeBottomButtonsHidden();
 
   const initialScreen = useMemo<Screen | null>(() => {
@@ -45,6 +46,44 @@ export default function App() {
     if (mockParams().get('tab')) return 'dashboard';
     return 'welcome';
   }, []);
+
+  const load = useCallback(async () => {
+    setLoadError('');
+    setScreen('loading');
+    try {
+      const me = await fetchMe(ME_TIMEOUT_MS);
+      if (me.user && me.user.isPremium !== true) {
+        setPremiumBlocked(true);
+        setPremiumMessage(
+          me.message ||
+            'Telegram Premium is required to join SpinMi Earn. Upgrade this account to Telegram Premium, then open the app again.',
+        );
+      }
+      if (me.registered && me.registration) {
+        setRegistration(me.registration);
+        const dest: Screen = me.registration.status === 'approved' ? 'dashboard' : 'status';
+        if (isMockMode() && initialScreen && initialScreen !== 'status' && initialScreen !== 'dashboard' && mockParams().get('registered') !== '1') {
+          setScreen(initialScreen);
+        } else if (isMockMode() && initialScreen === 'status' && me.registration.status === 'approved' && mockParams().get('forceStatus') === '1') {
+          setScreen('status');
+        } else {
+          setScreen(dest);
+        }
+        return;
+      }
+    } catch (err) {
+      if (!isMockMode()) {
+        setLoadError(
+          err instanceof Error && err.name === 'AbortError'
+            ? 'SpinMi Earn is taking too long to respond. Check your connection and try again.'
+            : 'Could not reach the SpinMi Earn server. Check your connection and try again.',
+        );
+        setScreen('loadError');
+        return;
+      }
+    }
+    setScreen(initialScreen || 'welcome');
+  }, [initialScreen]);
 
   useEffect(() => {
     bootTelegram();
@@ -71,36 +110,8 @@ export default function App() {
       );
     }
 
-    void (async () => {
-      try {
-        const me = await fetchMe();
-        if (me.user && me.user.isPremium !== true) {
-          setPremiumBlocked(true);
-          setPremiumMessage(
-            me.message ||
-              'Telegram Premium is required to join SpinMi Earn. Upgrade this account to Telegram Premium, then open the app again.',
-          );
-        }
-        if (me.registered && me.registration) {
-          setRegistration(me.registration);
-          const dest: Screen = me.registration.status === 'approved' ? 'dashboard' : 'status';
-          if (isMockMode() && initialScreen && initialScreen !== 'status' && initialScreen !== 'dashboard' && mockParams().get('registered') !== '1') {
-            setScreen(initialScreen);
-          } else if (isMockMode() && initialScreen === 'status' && me.registration.status === 'approved' && mockParams().get('forceStatus') === '1') {
-            setScreen('status');
-          } else {
-            setScreen(dest);
-          }
-          return;
-        }
-      } catch {
-        if (!isMockMode()) {
-          setError('Could not reach the SpinMi Earn server. Please try again in a moment.');
-        }
-      }
-      setScreen(initialScreen || 'welcome');
-    })();
-  }, [initialScreen]);
+    void load();
+  }, [initialScreen, load]);
 
   const goWelcome = useCallback(() => {
     setError('');
@@ -156,9 +167,26 @@ export default function App() {
     <main className={screen === 'dashboard' ? 'app has-tabs' : 'app has-action-bar'}>
       {screen === 'loading' && (
         <section className="fallback">
-          <BrandLogo />
-          <p className="eyebrow">SpinMi Earn</p>
-          <h1>Loading…</h1>
+          <div className="brand heading-block">
+            <BrandLogo />
+            <p className="eyebrow">SpinMi Earn</p>
+            <h1>Loading…</h1>
+          </div>
+        </section>
+      )}
+      {screen === 'loadError' && (
+        <section className="fallback">
+          <div className="brand heading-block">
+            <BrandLogo />
+            <p className="eyebrow">SpinMi Earn</p>
+            <h1>Can&apos;t connect</h1>
+          </div>
+          <div className="error" role="alert">
+            {loadError}
+          </div>
+          <button type="button" className="local-btn" onClick={() => void load()}>
+            Retry
+          </button>
         </section>
       )}
       {screen === 'welcome' && (

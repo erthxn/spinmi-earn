@@ -75,8 +75,8 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
       <div className="card">
         <h2>What is SpinMi?</h2>
         <p>
-          SpinMi is a studio for creating, animating, and rendering animated Telegram
-          emojis and meme coin emojis. Learn more at{' '}
+          SpinMi turns meme coin logos into animated Spin emojis for Telegram, made with
+          @spinmibot. Learn more at{' '}
           <a href="https://spinmi.xyz" target="_blank" rel="noreferrer">
             spinmi.xyz
           </a>
@@ -88,8 +88,8 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
         <div className="card">
           <h2>What is SpinMi Earn?</h2>
           <p>
-            This Mini App is the SpinMi Earn rewards program. Rewards are available now
-            and go live instantly once your sign-up is approved.
+            This Mini App is the SpinMi Earn rewards program. Make Spin emojis for meme coin
+            communities and earn 1.99 USD per successful emoji once your sign-up is approved.
           </p>
         </div>
       )}

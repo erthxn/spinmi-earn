@@ -81,7 +81,20 @@ function mockRegistration(user: PublicUser): Registration {
   };
 }
 
-export async function fetchMe(): Promise<MeResponse> {
+export const ME_TIMEOUT_MS = 11_000;
+
+/** fetch with an abort timeout so the app never waits forever. Rejects with an AbortError on timeout. */
+async function fetchWithTimeout(url: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+export async function fetchMe(timeoutMs = ME_TIMEOUT_MS): Promise<MeResponse> {
   if (isMockMode()) {
     const user = mockUser();
     const registered =
@@ -99,7 +112,7 @@ export async function fetchMe(): Promise<MeResponse> {
       registration: registered ? mockRegistration(user) : null,
     };
   }
-  const response = await fetch('/api/me', { method: 'GET', headers: headers() });
+  const response = await fetchWithTimeout('/api/me', { method: 'GET', headers: headers() }, timeoutMs);
   return (await response.json()) as MeResponse;
 }
 

@@ -13,8 +13,9 @@
   --radius: 22px;
   --font-display: 'Archivo Black', 'Arial Black', sans-serif;
   --font-body: Inter, system-ui, sans-serif;
-  --tg-safe-top: var(--tg-content-safe-area-inset-top, var(--telegram-safe-area-inset-top, env(safe-area-inset-top, 0px)));
-  --tg-safe-bottom: var(--tg-content-safe-area-inset-bottom, var(--telegram-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  /* Telegram sets its inset vars to 0px when it has nothing to report, which used to hide env(); take the larger value. */
+  --tg-safe-top: max(var(--js-safe-top, 0px), env(safe-area-inset-top, 0px));
+  --tg-safe-bottom: max(var(--js-safe-bottom, 0px), env(safe-area-inset-bottom, 0px));
   color: var(--ink);
   background: var(--mint);
   font-family: var(--font-body);
@@ -41,6 +42,7 @@ body,
 body {
   min-height: 100vh;
   min-height: 100dvh;
+  overflow-x: hidden;
 }
 
 button,
@@ -57,7 +59,7 @@ a {
 
 .app {
   min-height: 100vh;
-  min-height: 100dvh;
+  min-height: var(--app-height, 100dvh);
   padding: calc(16px + var(--tg-safe-top)) 20px calc(24px + var(--tg-safe-bottom));
   display: flex;
   flex-direction: column;
@@ -77,9 +79,9 @@ a {
   flex-shrink: 0;
 }
 
-/* Room for the fixed member tab bar. ActionBar is in-flow, so it needs no extra padding. */
+/* The ActionBar is sticky and pads itself for the safe area, so the page needs no extra bottom padding. */
 .app.has-action-bar {
-  padding-bottom: calc(8px + var(--tg-safe-bottom));
+  padding-bottom: 0;
 }
 
 .app.has-tabs {
@@ -391,7 +393,16 @@ a {
 
 .fallback {
   text-align: center;
+  align-items: center;
   padding-top: 48px;
+}
+
+.fallback .brand {
+  width: 100%;
+}
+
+.fallback .local-btn {
+  max-width: 320px;
 }
 
 .local-btn {
@@ -554,14 +565,18 @@ a {
 }
 
 .action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
   display: flex;
   flex-shrink: 0;
   gap: 10px;
   justify-content: stretch;
-  width: 100%;
-  margin-top: auto;
-  padding: 12px 0 4px;
-  background: transparent;
+  /* Bleed to the screen edges so card shadows don't show around the bar. */
+  width: calc(100% + 40px);
+  margin: auto -20px 0;
+  padding: 12px 20px calc(16px + var(--tg-safe-bottom));
+  background: var(--mint);
 }
 
 .action-bar .local-btn {
@@ -952,4 +967,8 @@ a {
 
 .faq details p {
   margin: 8px 0 0;
+}
+
+.card p + p {
+  margin-top: 8px;
 }
