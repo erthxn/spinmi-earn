@@ -11,7 +11,7 @@ export function parseAmount(value: string | number | undefined): string | null {
     return money(value);
   }
   if (!value) return null;
-  const raw = String(value).trim().replace(/^[\$£€]/, '').replace(/,/g, '');
+  const raw = String(value).trim().replace(/^[$£€]/, '').replace(/,/g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(raw)) return null;
   const amount = Number(raw);
   if (!Number.isFinite(amount) || amount <= 0) return null;

@@ -124,3 +124,13 @@ describe('private-group buybot links', () => {
     expect(b.body.reason).toBe('DUPLICATE_GROUP_LINK');
   });
 });
+
+describe('silent unrecognised messages', () => {
+  it('sends nothing for random text or unknown commands', async () => {
+    const { calls, ctx } = setup();
+    for (const text of ['hello', 'ok thanks', '/unknown']) {
+      await handleUpdate(ctx, { message: { text, chat: { id: 123, type: 'private' }, from: { id: 123 } } });
+    }
+    expect(calls).toEqual([]);
+  });
+});

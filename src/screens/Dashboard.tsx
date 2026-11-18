@@ -10,7 +10,7 @@ import { hapticImpact, hapticNotify, useBackButton, useNativeBottomButtonsHidden
 import { formatUtc } from '../time';
 import { PLACEHOLDER_TASKS, type EarnTask } from '../tasks';
 import { Receipt } from './Receipt';
-import { HowItWorks, SpinTaskRules, TagChip } from '../spinGuide';
+import { HowItWorks, TagChip } from '../spinGuide';
 
 export type DashboardTab = 'tasks' | 'payouts' | 'help' | 'profile';
 
@@ -195,13 +195,9 @@ function TasksTab({
         />
       ))}
       {selected && isSpin && (
-        <div className="card">
-          <h2>Rules</h2>
-          <SpinTaskRules />
-          <button type="button" className="link-btn guide-link" onClick={onHelp}>
-            How it works &amp; FAQ
-          </button>
-        </div>
+        <button type="button" className="link-btn guide-link" onClick={onHelp}>
+          How it works, rules &amp; FAQ
+        </button>
       )}
       {selected && (
         <div className="card submit-card">
@@ -243,10 +239,6 @@ function TasksTab({
                   placeholder="Paste your Spin emoji link from Telegram"
                 />
               </div>
-              <p className="muted small-print">
-                Your emoji must include your tag <TagChip tag={registration.tag} /> and the coin name. The coin must
-                have a market cap of 20,000 USD or more.
-              </p>
             </>
           ) : (
             <div className="field">

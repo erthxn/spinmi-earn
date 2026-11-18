@@ -29,7 +29,6 @@ export type SubmitWorkBody = {
   buybotLink?: string;
 };
 
-export type SubmitOptions = Record<string, never>;
 
 function fail(http: 400 | 409, reason: string, message: string, extra: Record<string, unknown> = {}) {
   return { http, body: { ok: false, reason, message, ...extra } };
@@ -89,7 +88,6 @@ export async function submitMemberWork(
   now: Date = new Date(),
   notifyAdmin?: WorkNotifier,
   tasks: EarnTask[] = PLACEHOLDER_TASKS,
-  options: SubmitOptions = {},
 ) {
   const validated = validateInitData(initData, botToken, Math.floor(now.getTime() / 1000));
   if (!validated.ok) {

@@ -72,6 +72,7 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
         </>
       )}
 
+      {!premiumBlocked && (
       <div className="card">
         <h2>What is SpinMi?</h2>
         <p>
@@ -83,6 +84,7 @@ export function Welcome({ onContinue, premiumBlocked, premiumMessage, outsideTel
           .
         </p>
       </div>
+      )}
 
       {!premiumBlocked && (
         <div className="card">

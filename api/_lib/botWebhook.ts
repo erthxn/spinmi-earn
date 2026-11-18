@@ -398,7 +398,7 @@ async function onMessage(ctx: Ctx, message: any) {
     await onPayoutCommand(ctx, chat.id, from.id, args);
     return;
   }
-  await say(ctx, chat.id, "I didn't catch that. Send /start to open SpinMi Earn, or /status to check your registration.", { reply_markup: appKeyboard() });
+  // Unrecognised text or commands: stay silent.
 }
 
 export async function handleUpdate(ctx: Ctx, update: any): Promise<void> {

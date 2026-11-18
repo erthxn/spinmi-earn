@@ -44,7 +44,6 @@ function reg(id: number, username: string, status: Registration['status'] = 'pen
 }
 
 const richCap = async () => ({ pairs: [{ chainId: 'solana', url: 'https://dexscreener.com/solana/abc', marketCap: 54321, baseToken: { symbol: 'PEPE' } }] });
-const poorCap = async () => ({ pairs: [{ chainId: 'solana', marketCap: 9000 }] });
 const downCap = async () => {
   throw new Error('HTTP 503');
 };
