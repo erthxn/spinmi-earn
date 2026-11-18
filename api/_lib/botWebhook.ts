@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { get, put } from '@vercel/blob';
-import { ADMIN_CHAT_ID } from './adminAuth.js';
+import { isAdmin as isAdminId } from './adminAuth.js';
 import { payoutsCsv, registrationsCsv } from './csv.js';
 import { cleanReason, decideRegistration, MAX_DOWNLOAD_COINS } from './decide.js';
 import type { DataStore, Payout } from './models.js';
@@ -24,9 +24,10 @@ export type Pending = {
   promptId?: number | null;
 };
 
+/** One open prompt per admin, so two admins never overwrite each other's answer. */
 export type PendingStore = {
-  get(): Promise<Pending | null>;
-  set(value: Pending | null): Promise<void>;
+  get(adminId: number): Promise<Pending | null>;
+  set(adminId: number, value: Pending | null): Promise<void>;
 };
 
 export function webhookSecret(token: string): string {
@@ -96,23 +97,23 @@ const payoutKeyboard = (id: number) => ({
 });
 
 export function blobPendingStore(): PendingStore {
-  const path = 'admin_state/pending.json';
+  const pathFor = (adminId: number) => `admin_state/pending-${adminId}.json`;
   return {
-    async get() {
-      const r = await get(path, { access: 'private', useCache: false }).catch(() => null);
+    async get(adminId) {
+      const r = await get(pathFor(adminId), { access: 'private', useCache: false }).catch(() => null);
       if (!r || r.statusCode !== 200) return null;
       const v = JSON.parse(await new Response(r.stream).text());
       return v && v.kind ? (v as Pending) : null;
     },
-    async set(value) {
-      await put(path, JSON.stringify(value ?? {}), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
+    async set(adminId, value) {
+      await put(pathFor(adminId), JSON.stringify(value ?? {}), { access: 'private', addRandomSuffix: false, allowOverwrite: true, contentType: 'application/json' });
     },
   };
 }
 
 export function memoryPendingStore(): PendingStore {
-  let v: Pending | null = null;
-  return { async get() { return v; }, async set(x) { v = x; } };
+  const v = new Map<number, Pending | null>();
+  return { async get(id) { return v.get(id) ?? null; }, async set(id, x) { v.set(id, x); } };
 }
 
 type Ctx = { tg: Tg; store: DataStore; pending: PendingStore; token: string };
@@ -136,11 +137,22 @@ export async function finishRegistration(ctx: Ctx, p: Pending, adminId: number, 
   const decision = p.kind === 'approve' ? 'approve' : 'reject';
   const result = await decideRegistration({ adminId, telegramId: p.id, decision, downloadCoins: coins ?? 0, reason } as any, ctx.store);
   const body = result.body as any;
+  if (!body.ok && body.reason === 'ALREADY_DECIDED') {
+    const status = body.registration?.status || 'decided';
+    const note = `<b>Already handled</b> — this sign-up was already ${escapeHtml(status)} by an admin. Nothing changed.`;
+    await Promise.all([editOriginal(ctx, p, note), say(ctx, chatId, note)]);
+    return;
+  }
   if (!body.ok) {
     await say(ctx, chatId, escapeHtml(body.message || 'Could not save that decision.'));
     return;
   }
   const reg = body.registration || {};
+  if (body.alreadyDecided) {
+    const note = `<b>Already handled</b> — this sign-up was already ${escapeHtml(reg.status)} by an admin. Nothing changed.`;
+    await Promise.all([editOriginal(ctx, p, note), say(ctx, chatId, note)]);
+    return;
+  }
   if (reg.status === 'approved') {
     const added = Number(body.downloadCoinsAdded ?? coins ?? 0);
     const summary = body.alreadyDecided
@@ -177,6 +189,11 @@ async function notifyMemberPayout(ctx: Ctx, payout: Payout, reason?: string | nu
 async function finishPayout(ctx: Ctx, p: Pending, adminId: number, chatId: number, decision: 'paid' | 'decline', reason: string | null) {
   const result = await decidePayout(ctx.store, { adminId, payoutId: p.id, decision, reason });
   const body = result.body as any;
+  if ((!body.ok && body.reason === 'ALREADY_DECIDED') || body.alreadyDecided) {
+    const note = `<b>Already handled</b> — payout ${escapeHtml(body.payout?.ref || '')} was already ${escapeHtml(body.payout?.status || 'decided')} by an admin. Nothing changed.`;
+    await Promise.all([editOriginal(ctx, p, note), say(ctx, chatId, note)]);
+    return;
+  }
   if (!body.ok) {
     await say(ctx, chatId, escapeHtml(body.message || 'Could not save that decision.'));
     return;
@@ -214,15 +231,30 @@ async function onCallback(ctx: Ctx, q: any) {
   const data: string = q.data || '';
   const from = q.from || {};
   const msg = q.message;
-  const isAdmin = from.id === ADMIN_CHAT_ID;
+  const isAdmin = isAdminId(from.id);
   const adminOnly = /^(earn|pay|adm):/.test(data);
   // Answer first, always, so the button never spins.
   if (adminOnly && !isAdmin) {
     await ctx.tg('answerCallbackQuery', { callback_query_id: q.id, text: 'You are not allowed to do this.', show_alert: true });
     return;
   }
-  const answer = ctx.tg('answerCallbackQuery', { callback_query_id: q.id });
   const chatId: number = msg?.chat?.id ?? from.id;
+  const clearCard = () => msg ? ctx.tg('editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [] } }) : null;
+
+  // A card another admin already handled: say so on the tap itself and drop its buttons.
+  const decided = /^earn:(ok|no):(\d+)$/.exec(data)
+    ? (await ctx.store.get(Number(data.split(':')[2])))?.status
+    : /^pay:(ok|no):(\d+)$/.exec(data)
+      ? (await ctx.store.getPayoutById(Number(data.split(':')[2])))?.status
+      : null;
+  if (decided && decided !== 'pending') {
+    await Promise.all([
+      ctx.tg('answerCallbackQuery', { callback_query_id: q.id, text: `Already handled: this was already ${decided} by an admin.`, show_alert: true }),
+      clearCard(),
+    ]);
+    return;
+  }
+  const answer = ctx.tg('answerCallbackQuery', { callback_query_id: q.id });
 
   let m = /^earn:(ok|no):(\d+)$/.exec(data);
   if (m) {
@@ -235,7 +267,7 @@ async function onCallback(ctx: Ctx, q: any) {
     await Promise.all([
       answer,
       say(ctx, chatId, prompt, { reply_markup: promptKeyboard(!approve) }),
-      ctx.pending.set(pending),
+      ctx.pending.set(from.id, pending),
     ]);
     return;
   }
@@ -247,7 +279,7 @@ async function onCallback(ctx: Ctx, q: any) {
       await Promise.all([
         answer,
         say(ctx, chatId, 'Declining this submission.\n\nSend a short reason to forward to the user, or tap Skip.', { reply_markup: promptKeyboard(true) }),
-        ctx.pending.set(p),
+        ctx.pending.set(from.id, p),
       ]);
       return;
     }
@@ -257,21 +289,21 @@ async function onCallback(ctx: Ctx, q: any) {
   }
   m = /^adm:(skip|cancel)$/.exec(data);
   if (m) {
-    const [, pending] = await Promise.all([answer, ctx.pending.get()]);
-    const clearButtons = msg ? ctx.tg('editMessageReplyMarkup', { chat_id: msg.chat.id, message_id: msg.message_id, reply_markup: { inline_keyboard: [] } }) : null;
+    const [, pending] = await Promise.all([answer, ctx.pending.get(from.id)]);
+    const clearButtons = clearCard();
     if (!pending) {
       await Promise.all([clearButtons, say(ctx, chatId, 'Nothing is waiting for an answer. Tap the buttons on the request again.')]);
       return;
     }
     if (m[1] === 'cancel') {
-      await Promise.all([clearButtons, ctx.pending.set(null), say(ctx, chatId, 'Cancelled. Nothing was saved. Tap the buttons on the request again when ready.')]);
+      await Promise.all([clearButtons, ctx.pending.set(from.id, null), say(ctx, chatId, 'Cancelled. Nothing was saved. Tap the buttons on the request again when ready.')]);
       return;
     }
     if (pending.kind === 'approve') {
       await say(ctx, chatId, 'Please reply with the number of download coins.');
       return;
     }
-    await Promise.all([clearButtons, ctx.pending.set(null)]);
+    await Promise.all([clearButtons, ctx.pending.set(from.id, null)]);
     if (pending.kind === 'reject') await finishRegistration(ctx, pending, from.id, chatId, null, null);
     else await finishPayout(ctx, pending, from.id, chatId, 'decline', null);
     return;
@@ -282,7 +314,7 @@ async function onCallback(ctx: Ctx, q: any) {
 }
 
 async function onAdminText(ctx: Ctx, chatId: number, adminId: number, text: string): Promise<boolean> {
-  const pending = await ctx.pending.get();
+  const pending = await ctx.pending.get(adminId);
   if (!pending) return false;
   if (pending.kind === 'approve') {
     const coins = parseCoins(text);
@@ -290,11 +322,11 @@ async function onAdminText(ctx: Ctx, chatId: number, adminId: number, text: stri
       await say(ctx, chatId, `Please reply with a whole number of download coins from 0 to ${MAX_DOWNLOAD_COINS}, or tap Cancel.`, { reply_markup: promptKeyboard(false) });
       return true;
     }
-    await ctx.pending.set(null);
+    await ctx.pending.set(adminId, null);
     await finishRegistration(ctx, pending, adminId, chatId, coins, null);
     return true;
   }
-  await ctx.pending.set(null);
+  await ctx.pending.set(adminId, null);
   const reason = cleanReason(text);
   if (pending.kind === 'reject') await finishRegistration(ctx, pending, adminId, chatId, null, reason);
   else await finishPayout(ctx, pending, adminId, chatId, 'decline', reason);
@@ -341,7 +373,7 @@ async function onMessage(ctx: Ctx, message: any) {
     if (text.startsWith('/')) await say(ctx, chat.id, 'Please message me directly (open @spinmiebot) to use SpinMi Earn.');
     return;
   }
-  const isAdmin = from.id === ADMIN_CHAT_ID;
+  const isAdmin = isAdminId(from.id);
   if (isAdmin && text && !text.startsWith('/')) {
     if (await onAdminText(ctx, chat.id, from.id, text)) return;
   }
@@ -377,8 +409,8 @@ async function onMessage(ctx: Ctx, message: any) {
     return;
   }
   if (cmd === '/cancel') {
-    if (isAdmin && (await ctx.pending.get())) {
-      await ctx.pending.set(null);
+    if (isAdmin && (await ctx.pending.get(from.id))) {
+      await ctx.pending.set(from.id, null);
       await say(ctx, chat.id, 'Cancelled the pending admin prompt. Nothing was saved.');
       return;
     }

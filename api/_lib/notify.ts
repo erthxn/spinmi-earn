@@ -1,4 +1,4 @@
-import { ADMIN_CHAT_ID } from './adminAuth.js';
+import { adminIds } from './adminAuth.js';
 import type { Payout } from './models.js';
 import type { Registration } from './registration.js';
 import { formatUtc } from './time.js';
@@ -42,43 +42,52 @@ export function formatAdminSignupMessage(record: Registration): string {
   ].join('\n');
 }
 
+/** Send one admin card to every admin. Notified when at least one admin received it. */
+async function sendToAdmins(
+  botToken: string,
+  text: string,
+  reply_markup: Record<string, unknown>,
+  label: string,
+): Promise<NotifyResult> {
+  const token = botToken.trim();
+  if (!token) return { notified: false, error: 'missing token' };
+  const endpoint = `https://api.telegram.org/bot${token}/sendMessage`;
+  const results = await Promise.all(
+    adminIds().map(async (chat_id) => {
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id, text, parse_mode: 'HTML', reply_markup }),
+        });
+        const data = (await response.json()) as { ok?: boolean; description?: string; error_code?: number };
+        if (!data.ok) {
+          console.error(`${label} failed for an admin:`, data.error_code || '', data.description || 'sendMessage failed');
+          return data.description || 'Telegram sendMessage failed';
+        }
+        return null;
+      } catch {
+        console.error(`${label} network error`);
+        return 'network error';
+      }
+    }),
+  );
+  const errors = results.filter((r): r is string => r !== null);
+  return errors.length < results.length ? { notified: true } : { notified: false, error: errors[0] };
+}
+
 export async function notifyAdminOfRegistration(
   botToken: string,
   record: Registration,
 ): Promise<NotifyResult> {
-  const token = botToken.trim();
-  if (!token) return { notified: false, error: 'missing token' };
-
-  const endpoint = `https://api.telegram.org/bot${token}/sendMessage`;
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: ADMIN_CHAT_ID,
-        text: formatAdminSignupMessage(record),
-        parse_mode: 'HTML',
-        reply_markup: {
-          inline_keyboard: [
-            [
-              { text: 'Approve', callback_data: `earn:ok:${record.telegramId}` },
-              { text: 'Reject', callback_data: `earn:no:${record.telegramId}` },
-            ],
-          ],
-        },
-      }),
-    });
-    const data = (await response.json()) as { ok?: boolean; description?: string; error_code?: number };
-    if (!data.ok) {
-      const description = data.description || 'Telegram sendMessage failed';
-      console.error('admin notify failed:', data.error_code || '', description);
-      return { notified: false, error: description };
-    }
-    return { notified: true };
-  } catch {
-    console.error('admin notify network error');
-    return { notified: false, error: 'network error' };
-  }
+  return sendToAdmins(botToken, formatAdminSignupMessage(record), {
+    inline_keyboard: [
+      [
+        { text: 'Approve', callback_data: `earn:ok:${record.telegramId}` },
+        { text: 'Reject', callback_data: `earn:no:${record.telegramId}` },
+      ],
+    ],
+  }, 'admin notify');
 }
 
 export function formatAdminPayoutMessage(payout: Payout, member: Registration): string {
@@ -116,36 +125,12 @@ export async function notifyAdminOfPayout(
   payout: Payout,
   member: Registration,
 ): Promise<NotifyResult> {
-  const token = botToken.trim();
-  if (!token) return { notified: false, error: 'missing token' };
-  const endpoint = `https://api.telegram.org/bot${token}/sendMessage`;
-  try {
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: ADMIN_CHAT_ID,
-        text: formatAdminPayoutMessage(payout, member),
-        parse_mode: 'HTML',
-        reply_markup: {
-          inline_keyboard: [
-            [
-              { text: 'Approve', callback_data: `pay:ok:${payout.id}` },
-              { text: 'Decline', callback_data: `pay:no:${payout.id}` },
-            ],
-          ],
-        },
-      }),
-    });
-    const data = (await response.json()) as { ok?: boolean; description?: string; error_code?: number };
-    if (!data.ok) {
-      const description = data.description || 'Telegram sendMessage failed';
-      console.error('payout admin notify failed:', data.error_code || '', description);
-      return { notified: false, error: description };
-    }
-    return { notified: true };
-  } catch {
-    console.error('payout admin notify network error');
-    return { notified: false, error: 'network error' };
-  }
+  return sendToAdmins(botToken, formatAdminPayoutMessage(payout, member), {
+    inline_keyboard: [
+      [
+        { text: 'Approve', callback_data: `pay:ok:${payout.id}` },
+        { text: 'Decline', callback_data: `pay:no:${payout.id}` },
+      ],
+    ],
+  }, 'payout admin notify');
 }

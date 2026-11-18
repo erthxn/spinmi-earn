@@ -1,4 +1,4 @@
-import { ADMIN_CHAT_ID } from './adminAuth.js';
+import { isAdmin } from './adminAuth.js';
 import { money, type DataStore, type Payout } from './models.js';
 import { parsePayoutRef } from './payoutRef.js';
 import { cleanReason } from './decide.js';
@@ -30,8 +30,8 @@ export async function createPayout(store: DataStore, input: {
   currency?: string;
   note?: string | null;
 }): Promise<{ http: 201 | 400 | 403 | 404; body: Record<string, unknown> }> {
-  if (input.adminId !== ADMIN_CHAT_ID) {
-    return { http: 403, body: { ok: false, reason: 'FORBIDDEN', message: 'Only the designated admin can record payouts.' } };
+  if (!isAdmin(input.adminId)) {
+    return { http: 403, body: { ok: false, reason: 'FORBIDDEN', message: 'Only a SpinMi Earn admin can record payouts.' } };
   }
   const amount = parseAmount(input.amount);
   if (!amount) {
@@ -87,8 +87,8 @@ export async function decidePayout(store: DataStore, input: {
   reason?: string | null;
   now?: Date;
 }): Promise<{ http: 200 | 400 | 403 | 404 | 409; body: Record<string, unknown> }> {
-  if (input.adminId !== ADMIN_CHAT_ID) {
-    return { http: 403, body: { ok: false, reason: 'FORBIDDEN', message: 'Only the designated admin can decide payouts.' } };
+  if (!isAdmin(input.adminId)) {
+    return { http: 403, body: { ok: false, reason: 'FORBIDDEN', message: 'Only a SpinMi Earn admin can decide payouts.' } };
   }
   const status = normalizePayoutDecision(input.decision);
   if (!status) {

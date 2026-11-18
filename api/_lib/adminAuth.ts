@@ -2,7 +2,21 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const ADMIN_HMAC_CONTEXT = 'SpinMiEarnAdminV1';
 export const ADMIN_MAX_SKEW_SECONDS = 5 * 60;
+/** Primary admin (also used to sign maintenance requests from the box). */
 export const ADMIN_CHAT_ID = 7608551523;
+/** Every SpinMi Earn admin. Override with ADMIN_CHAT_IDS="id1,id2" on Vercel if this ever needs to change without a deploy. */
+export const DEFAULT_ADMIN_IDS: readonly number[] = [7608551523, 8201544912];
+
+export function adminIds(): number[] {
+  const raw = (typeof process !== 'undefined' && process.env?.ADMIN_CHAT_IDS) || '';
+  const fromEnv = raw.split(/[\s,]+/).filter((v) => /^\d+$/.test(v)).map(Number).filter((n) => n > 0);
+  return fromEnv.length ? Array.from(new Set(fromEnv)) : [...DEFAULT_ADMIN_IDS];
+}
+
+export function isAdmin(id: unknown): boolean {
+  const n = typeof id === 'number' ? id : Number(id);
+  return Number.isInteger(n) && n > 0 && adminIds().includes(n);
+}
 
 export function signAdminRequest(
   botToken: string,

@@ -134,3 +134,56 @@ describe('silent unrecognised messages', () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe('two admins', () => {
+  const SECOND = 8201544912;
+  const tapAs = (who: number, data: string) => ({ callback_query: { id: `q-${who}`, data, from: { id: who }, message: { message_id: who % 1000, chat: { id: who, type: 'private' }, text: 'New sign-up' } } });
+  const sayAs = (who: number, text: string) => ({ message: { text, chat: { id: who, type: 'private' }, from: { id: who } } });
+
+  it('lists both admin IDs', async () => {
+    const { adminIds, isAdmin } = await import('../api/_lib/adminAuth.js');
+    expect(adminIds()).toEqual([7608551523, SECOND]);
+    expect(isAdmin(SECOND)).toBe(true);
+    expect(isAdmin(123)).toBe(false);
+  });
+
+  it('the second admin can approve; the first admin then gets "already handled" and nothing is applied twice', async () => {
+    const { calls, store, ctx } = setup();
+    await handleUpdate(ctx, tapAs(SECOND, 'earn:ok:42'));
+    await handleUpdate(ctx, sayAs(SECOND, '40'));
+    expect((await store.get(42))?.downloadCoins).toBe(40);
+    calls.length = 0;
+    await handleUpdate(ctx, tapAs(ADMIN_CHAT_ID, 'earn:no:42'));
+    expect(calls[0].method).toBe('answerCallbackQuery');
+    expect(calls[0].body.text).toMatch(/Already handled/);
+    expect(calls.some((c) => c.body.chat_id === 42)).toBe(false);
+    expect((await store.get(42))?.status).toBe('approved');
+  });
+
+  it('both admins mid-prompt: only the first answer counts, the second is told it is handled', async () => {
+    const { calls, store, ctx } = setup();
+    await handleUpdate(ctx, tapAs(ADMIN_CHAT_ID, 'earn:ok:42'));
+    await handleUpdate(ctx, tapAs(SECOND, 'earn:ok:42'));
+    await handleUpdate(ctx, sayAs(ADMIN_CHAT_ID, '10'));
+    calls.length = 0;
+    await handleUpdate(ctx, sayAs(SECOND, '99'));
+    expect((await store.get(42))?.downloadCoins).toBe(10);
+    expect(calls.some((c) => /Already handled/.test(String(c.body.text)))).toBe(true);
+    expect(calls.some((c) => c.body.chat_id === 42)).toBe(false);
+  });
+
+  it('refuses a non-admin on buttons, commands and the decide API', async () => {
+    const { calls, store, ctx } = setup();
+    await handleUpdate(ctx, tapAs(555, 'earn:ok:42'));
+    expect(calls[0].body.text).toMatch(/not allowed/);
+    expect(calls).toHaveLength(1);
+    calls.length = 0;
+    await handleUpdate(ctx, sayAs(555, '/members'));
+    await handleUpdate(ctx, sayAs(555, '/payout 42 5'));
+    expect(calls).toEqual([]);
+    const { decideRegistration } = await import('../api/_lib/decide.js');
+    const r = await decideRegistration({ telegramId: 42, decision: 'approve', adminId: 555, downloadCoins: 5 }, store);
+    expect(r.http).toBe(403);
+    expect((await store.get(42))?.status).toBe('pending');
+  });
+});

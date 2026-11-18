@@ -1,4 +1,4 @@
-import { ADMIN_CHAT_ID } from './adminAuth.js';
+import { isAdmin } from './adminAuth.js';
 import type { Registration, RegistrationStatus } from './registration.js';
 import type { DataStore } from './store.js';
 import { allocateTag } from './spinTask.js';
@@ -47,10 +47,10 @@ export async function decideRegistration(
   const telegramId = asId(body.telegramId);
   const decision = typeof body.decision === 'string' ? body.decision.trim() : '';
 
-  if (adminId !== ADMIN_CHAT_ID) {
+  if (adminId === null || !isAdmin(adminId)) {
     return {
       http: 403 as const,
-      body: { ok: false, reason: 'FORBIDDEN', message: 'Only the designated admin can decide sign-ups.' },
+      body: { ok: false, reason: 'FORBIDDEN', message: 'Only a SpinMi Earn admin can decide sign-ups.' },
     };
   }
   if (decision !== 'approve' && decision !== 'reject') {
