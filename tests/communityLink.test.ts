@@ -31,6 +31,9 @@ function member(id: number): Registration {
 describe('group or channel link validator', () => {
   it.each([
     ['t.me/yourgroup', 't.me/yourgroup'],
+    ['t.me/+XXXX', 't.me/+XXXX'],
+    ['t.me/joinchat/XXXX', 't.me/+XXXX'],
+    ['t.me/abc', 't.me/abc'],
     ['https://t.me/YourGroup', 't.me/yourgroup'],
     ['http://t.me/pepe_coin', 't.me/pepe_coin'],
     ['telegram.me/pepecoin', 't.me/pepecoin'],
@@ -46,8 +49,8 @@ describe('group or channel link validator', () => {
 
   it.each([
     '', '   ', undefined, 'pepecoin', '@pepecoin', 'https://example.com/pepecoin', 'https://t.me.evil.com/pepecoin',
-    't.me/c/4227694911/55053', 't.me/pepecoin/1234', 't.me/c/4227694911', 't.me/abc', 't.me/addemoji/spin_pepe',
-    't.me/+short', 't.me/joinchat/', 't.me/pepecoin?start=1', 'javascript:alert(1)', 'tg://resolve?domain=pepecoin', 't.me/pepe coin',
+    't.me/c/4227694911/55053', 't.me/pepecoin/1234', 't.me/c/4227694911', 't.me/123', 't.me/addemoji/spin_pepe',
+    't.me/+', 't.me/joinchat/', 't.me/pepecoin?start=1', 'javascript:alert(1)', 'tg://resolve?domain=pepecoin', 't.me/pepe coin',
   ])('rejects %s', (input) => {
     expect(normalizeCommunityLink(input)).toBeNull();
   });

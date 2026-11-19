@@ -4,9 +4,9 @@ export const MSG_COMMUNITY_LINK =
   'Paste the group or channel link: a public link like t.me/yourgroup or an invite link like t.me/+invite.';
 
 const HOSTS = new Set(['t.me', 'telegram.me']);
-// Telegram public usernames: 4–32 chars, letters/digits/underscores, starting with a letter.
-const PUBLIC_NAME = /^[a-z][a-z0-9_]{3,31}$/i;
-const INVITE_HASH = /^[A-Za-z0-9_-]{10,64}$/;
+// Link syntax only: Telegram may also issue short collectible usernames.
+const PUBLIC_NAME = /^[a-z][a-z0-9_]{0,31}$/i;
+const INVITE_HASH = /^[A-Za-z0-9_-]{1,64}$/;
 const RESERVED = new Set(['c', 's', 'joinchat', 'addemoji', 'addstickers', 'share', 'proxy', 'socks', 'iv', 'login', 'setlanguage', 'addtheme', 'bg', 'confirmphone', 'invoice', 'boost', 'contact']);
 
 /**
