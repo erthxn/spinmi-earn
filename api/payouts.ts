@@ -41,6 +41,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       creationLink: typeof body.creationLink === 'string' ? body.creationLink : undefined,
       groupLink: typeof body.groupLink === 'string' ? body.groupLink : undefined,
       buybotLink: typeof body.buybotLink === 'string' ? body.buybotLink : undefined,
+      communityLink: typeof body.communityLink === 'string' ? body.communityLink : undefined,
     },
     store,
     new Date(),

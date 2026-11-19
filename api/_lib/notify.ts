@@ -111,6 +111,7 @@ export function formatAdminPayoutMessage(payout: Payout, member: Registration): 
     const d = payout.details;
     lines.push(`Buybot message (proof): ${escapeHtml(String(d.buybotLink ?? d.groupLink ?? '—'))}`);
     if (d.buybotLink) lines.push(`Group: ${escapeHtml(String(d.groupLink ?? '—'))}`);
+    lines.push(`Group/channel link: ${escapeHtml(String(d.communityLink ?? '—'))}`);
     lines.push('Approve only after verifying the coin has a 20,000+ USD market cap, the emoji contains the member tag + coin name, and the buybot shows it. Missing tag = decline. No farming.');
   }
   if (payout.proof) lines.push(`${payout.details ? 'Spin emoji link' : 'Proof'}: ${escapeHtml(payout.proof)}`);

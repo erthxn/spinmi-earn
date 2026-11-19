@@ -118,9 +118,9 @@ describe('private-group buybot links', () => {
     };
     const store = memoryStore([{ ...reg(1), status: 'approved' }, { ...reg(2), username: 'bob', tgUsername: 'bob', status: 'approved' }]);
     const base = { taskId: 'spin-emoji-buybot' };
-    const a = await submitMemberWork(initData(1), TOKEN, { ...base, buybotLink: 'https://t.me/c/4227694911/55053', creationLink: 'https://t.me/addemoji/one' }, store, now);
+    const a = await submitMemberWork(initData(1), TOKEN, { ...base, buybotLink: 'https://t.me/c/4227694911/55053', creationLink: 'https://t.me/addemoji/one', communityLink: 't.me/+AbCdEfGhIjK1' }, store, now);
     expect(a.http).toBe(201);
-    const b = await submitMemberWork(initData(2), TOKEN, { ...base, buybotLink: 'telegram.me/c/4227694911/55053', creationLink: 'https://t.me/addemoji/two' }, store, now);
+    const b = await submitMemberWork(initData(2), TOKEN, { ...base, buybotLink: 'telegram.me/c/4227694911/55053', creationLink: 'https://t.me/addemoji/two', communityLink: 't.me/+AbCdEfGhIjK1' }, store, now);
     expect(b.body.reason).toBe('DUPLICATE_GROUP_LINK');
   });
 });

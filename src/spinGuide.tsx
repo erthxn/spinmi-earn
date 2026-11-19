@@ -41,8 +41,8 @@ export function SpinTaskSteps({ tag }: { tag?: string | null }) {
         to add it to their buybot.
       </li>
       <li>
-        <strong>Submit.</strong> Once the buybot shows your emoji, paste the buybot message link (proof), your
-        Spin emoji link and an optional note in the Tasks tab.
+        <strong>Submit.</strong> Once the buybot shows your emoji, paste the buybot message link (proof), the
+        group or channel link, your Spin emoji link and an optional note in the Tasks tab.
       </li>
     </ol>
   );

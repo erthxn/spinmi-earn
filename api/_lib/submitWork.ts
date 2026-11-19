@@ -1,4 +1,5 @@
 import { validateInitData } from './initData.js';
+import { MSG_COMMUNITY_LINK, normalizeCommunityLink } from './communityLink.js';
 import { money, type DataStore, type Payout } from './models.js';
 import { publicUser, type Registration } from './registration.js';
 import { findTask, PLACEHOLDER_TASKS, type EarnTask } from './tasks.js';
@@ -27,6 +28,8 @@ export type SubmitWorkBody = {
   groupLink?: string;
   /** Link to the buybot message in the group that shows the Spin emoji (proof it was added). */
   buybotLink?: string;
+  /** Public or invite link of the coin's Telegram group or channel. */
+  communityLink?: string;
 };
 
 
@@ -120,6 +123,9 @@ export async function submitMemberWork(
     if (!creationKey) return fail(400, 'INVALID_CREATION_LINK', MSG_CREATION_LINK);
     const groupKey = groupRaw.length <= 300 && isTelegramMessageLink(groupRaw) ? normalizeGroupLink(groupRaw) : null;
     if (!groupKey) return fail(400, 'INVALID_GROUP_LINK', MSG_GROUP_LINK);
+    const communityRaw = (body.communityLink ?? '').trim();
+    const communityLink = normalizeCommunityLink(communityRaw);
+    if (!communityLink) return fail(400, 'INVALID_COMMUNITY_LINK', MSG_COMMUNITY_LINK);
 
     if (await store.hasLink(`group:${groupKey}`)) return fail(409, 'DUPLICATE_GROUP_LINK', MSG_DUP_GROUP);
     if (await store.hasLink(`creation:${creationKey}`)) return fail(409, 'DUPLICATE_CREATION_LINK', MSG_DUP_CREATION);
@@ -143,6 +149,8 @@ export async function submitMemberWork(
       creationKey,
       groupLink: groupKey,
       buybotLink: groupRaw,
+      communityLink,
+      communityLinkInput: communityRaw,
       groupKey,
       tag: memberForNotify.tag ?? null,
       submittedAt: now.toISOString(),

@@ -11,6 +11,7 @@ import { formatUtc } from '../time';
 import { PLACEHOLDER_TASKS, type EarnTask } from '../tasks';
 import { Receipt } from './Receipt';
 import { HowItWorks, TagChip } from '../spinGuide';
+import { MSG_COMMUNITY_LINK, normalizeCommunityLink } from '../../api/_lib/communityLink';
 
 export type DashboardTab = 'tasks' | 'payouts' | 'help' | 'profile';
 
@@ -128,6 +129,7 @@ function TasksTab({
   const [proof, setProof] = useState('');
   const [creationLink, setCreationLink] = useState('');
   const [groupLink, setGroupLink] = useState('');
+  const [communityLink, setCommunityLink] = useState('');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -136,7 +138,7 @@ function TasksTab({
   const selected = useMemo(() => tasks.find((task) => task.id === selectedId) ?? null, [tasks, selectedId]);
   const isSpin = selected?.kind === 'spin-emoji';
   const ready = isSpin
-    ? Boolean(creationLink.trim() && groupLink.trim())
+    ? Boolean(creationLink.trim() && groupLink.trim() && communityLink.trim())
     : Boolean(proof.trim());
   const canSubmit = Boolean(selected && ready && !submitting);
 
@@ -145,13 +147,19 @@ function TasksTab({
       hapticNotify('warning');
       return;
     }
+    if (isSpin && !normalizeCommunityLink(communityLink)) {
+      hapticNotify('error');
+      setSuccess('');
+      setError(MSG_COMMUNITY_LINK);
+      return;
+    }
     setSubmitting(true);
     setError('');
     setSuccess('');
     try {
       const result = await submitWork(
         isSpin
-          ? { taskId: selected.id, creationLink, buybotLink: groupLink, note }
+          ? { taskId: selected.id, creationLink, buybotLink: groupLink, communityLink: communityLink.trim(), note }
           : { taskId: selected.id, proof, note },
       );
       if (!result.ok || !result.payout) {
@@ -164,6 +172,7 @@ function TasksTab({
       setProof('');
       setCreationLink('');
       setGroupLink('');
+      setCommunityLink('');
       setNote('');
       await onSubmitted();
     } catch {
@@ -172,7 +181,7 @@ function TasksTab({
     } finally {
       setSubmitting(false);
     }
-  }, [selected, ready, isSpin, creationLink, groupLink, proof, note, onSubmitted]);
+  }, [selected, ready, isSpin, creationLink, groupLink, communityLink, proof, note, onSubmitted]);
 
   return (
     <div className="dash-panel">
@@ -226,6 +235,20 @@ function TasksTab({
                   value={groupLink}
                   onChange={(e) => setGroupLink(e.target.value)}
                   placeholder="t.me/c/4227694911/55053"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="communityLink">Group or channel link</label>
+                <input
+                  id="communityLink"
+                  inputMode="url"
+                  required
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  value={communityLink}
+                  onChange={(e) => setCommunityLink(e.target.value)}
+                  placeholder="t.me/yourgroup or t.me/+invite"
                 />
               </div>
               <div className="field">
@@ -329,6 +352,9 @@ function PayoutsTab({
               {payout.amount} {payout.currency}
               {payout.taskTitle ? ` · ${payout.taskTitle}` : ''}
             </p>
+            {typeof payout.details?.communityLink === 'string' && (
+              <p className="muted">Group/channel link: {payout.details.communityLink}</p>
+            )}
             {payout.status === 'declined' && payout.decisionReason && (
               <p className="muted">Reason: {payout.decisionReason}</p>
             )}

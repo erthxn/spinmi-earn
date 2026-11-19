@@ -3,7 +3,9 @@ import type { Registration } from './registration.js';
 import { displayTonAddress } from './tonAddress.js';
 
 function cell(value: unknown): string {
-  const text = value == null ? '' : String(value);
+  let text = value == null ? '' : String(value);
+  // Keep spreadsheet apps from treating user text as a formula.
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
   if (/[",\n\r]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
   return text;
 }
@@ -45,6 +47,11 @@ export function registrationsCsv(rows: Registration[]): string {
   );
 }
 
+function detail(row: Payout, key: string): string {
+  const value = row.details?.[key];
+  return value === undefined || value === null ? '' : String(value);
+}
+
 export function payoutsCsv(rows: Payout[], registrations: Registration[] = []): string {
   const wallets = new Map(registrations.map((row) => [row.telegramId, row]));
   return table(
@@ -56,6 +63,11 @@ export function payoutsCsv(rows: Payout[], registrations: Registration[] = []): 
       'currency',
       'status',
       'note',
+      'task',
+      'buybot_message_link',
+      'group',
+      'group_channel_link',
+      'spin_emoji_link',
       'ton_input',
       'ton_address',
       'ton_address_friendly',
@@ -73,6 +85,11 @@ export function payoutsCsv(rows: Payout[], registrations: Registration[] = []): 
         row.currency,
         row.status,
         row.note ?? '',
+        row.taskTitle ?? '',
+        detail(row, 'buybotLink'),
+        detail(row, 'groupLink'),
+        detail(row, 'communityLink'),
+        row.details ? row.proof ?? '' : '',
         member?.tonInput ?? '',
         member?.tonAddress ?? '',
         displayTonAddress(member?.tonAddress) || member?.tonAddress || '',

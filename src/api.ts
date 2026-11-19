@@ -1,6 +1,7 @@
 import { getInitData } from './telegram';
 import { isMockMode, mockParams } from './mockTelegram';
 import type { TelegramUser } from './types';
+import { MSG_COMMUNITY_LINK, normalizeCommunityLink } from '../api/_lib/communityLink';
 import { findTask, PLACEHOLDER_TASKS } from './tasks';
 
 export type PublicUser = {
@@ -315,6 +316,7 @@ export type SubmitWorkInput = {
   creationLink?: string;
   groupLink?: string;
   buybotLink?: string;
+  communityLink?: string;
 };
 
 export async function submitWork(input: SubmitWorkInput): Promise<PayoutsResponse> {
@@ -325,6 +327,7 @@ export async function submitWork(input: SubmitWorkInput): Promise<PayoutsRespons
     if (!task) return { ok: false, reason: 'INVALID_TASK', message: 'Choose a task from the list.' };
     if (!proof) return { ok: false, reason: 'INVALID_CREATION_LINK', message: 'Paste the Spin emoji link from @spinmibot.' };
     if (!(input.buybotLink ?? input.groupLink ?? '').trim()) return { ok: false, reason: 'INVALID_GROUP_LINK', message: 'Paste the buybot message link that shows your Spin emoji.' };
+    if (!normalizeCommunityLink(input.communityLink)) return { ok: false, reason: 'INVALID_COMMUNITY_LINK', message: MSG_COMMUNITY_LINK };
     const rows = mockPayoutStore(user.id);
     const id = rows.length + 1;
     const payout: Payout = {
@@ -338,7 +341,7 @@ export async function submitWork(input: SubmitWorkInput): Promise<PayoutsRespons
       taskId: task.id,
       taskTitle: task.title,
       proof,
-      details: { buybotLink: input.buybotLink ?? input.groupLink },
+      details: { buybotLink: input.buybotLink ?? input.groupLink, communityLink: normalizeCommunityLink(input.communityLink) },
       createdAt: new Date().toISOString(),
       decidedAt: null,
     };

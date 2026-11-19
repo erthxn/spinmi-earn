@@ -127,6 +127,7 @@ describe('spin emoji submissions', () => {
     taskId: SPIN_TASK_ID,
     creationLink: 'https://t.me/addemoji/spin_pepe_tren',
     buybotLink: 'https://t.me/pepecoin/1234',
+    communityLink: 'https://t.me/pepecoin',
   };
   const at = new Date(NOW * 1000);
 
